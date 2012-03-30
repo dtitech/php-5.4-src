@@ -183,22 +183,23 @@ static void yy_scan_buffer(char *str, unsigned int len TSRMLS_DC)
 void startup_scanner(TSRMLS_D)
 {
 	CG(parse_error) = 0;
-	CG(heredoc) = NULL;
-	CG(heredoc_len) = 0;
 	CG(doc_comment) = NULL;
 	CG(doc_comment_len) = 0;
 	zend_stack_init(&SCNG(state_stack));
+	zend_ptr_stack_init(&SCNG(heredoc_label_stack));
+}
+
+static void heredoc_label_dtor(zend_heredoc_label *heredoc_label) {
+    efree(heredoc_label->label);
 }
 
 void shutdown_scanner(TSRMLS_D)
 {
-	if (CG(heredoc)) {
-		efree(CG(heredoc));
-		CG(heredoc_len)=0;
-	}
 	CG(parse_error) = 0;
-	zend_stack_destroy(&SCNG(state_stack));
 	RESET_DOC_COMMENT();
+	zend_stack_destroy(&SCNG(state_stack));
+	zend_ptr_stack_clean(&SCNG(heredoc_label_stack), (void (*)(void *)) &heredoc_label_dtor, 1);
+	zend_ptr_stack_destroy(&SCNG(heredoc_label_stack));
 }
 
 ZEND_API void zend_save_lexical_state(zend_lex_state *lex_state TSRMLS_DC)
@@ -212,6 +213,9 @@ ZEND_API void zend_save_lexical_state(zend_lex_state *lex_state TSRMLS_DC)
 
 	lex_state->state_stack = SCNG(state_stack);
 	zend_stack_init(&SCNG(state_stack));
+
+	lex_state->heredoc_label_stack = SCNG(heredoc_label_stack);
+	zend_ptr_stack_init(&SCNG(heredoc_label_stack));
 
 	lex_state->in = SCNG(yy_in);
 	lex_state->yy_state = YYSTATE;
@@ -239,6 +243,10 @@ ZEND_API void zend_restore_lexical_state(zend_lex_state *lex_state TSRMLS_DC)
 	zend_stack_destroy(&SCNG(state_stack));
 	SCNG(state_stack) = lex_state->state_stack;
 
+	zend_ptr_stack_clean(&SCNG(heredoc_label_stack), (void (*)(void *)) &heredoc_label_dtor, 1);
+	zend_ptr_stack_destroy(&SCNG(heredoc_label_stack));
+	SCNG(heredoc_label_stack) = lex_state->heredoc_label_stack;
+
 	SCNG(yy_in) = lex_state->in;
 	YYSETCONDITION(lex_state->yy_state);
 	CG(zend_lineno) = lex_state->lineno;
@@ -256,11 +264,6 @@ ZEND_API void zend_restore_lexical_state(zend_lex_state *lex_state TSRMLS_DC)
 	SCNG(output_filter) = lex_state->output_filter;
 	SCNG(script_encoding) = lex_state->script_encoding;
 
-	if (CG(heredoc)) {
-		efree(CG(heredoc));
-		CG(heredoc) = NULL;
-		CG(heredoc_len) = 0;
-	}
 	RESET_DOC_COMMENT();
 }
 
@@ -1006,7 +1009,7 @@ restart:
 yymore_restart:
 
 
-#line 1010 "Zend/zend_language_scanner.c"
+#line 1013 "Zend/zend_language_scanner.c"
 {
 	YYCTYPE yych;
 	unsigned int yyaccept = 0;
@@ -1433,7 +1436,7 @@ yy1:
 	YYDEBUG(1, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 2416 "Zend/zend_language_scanner.l"
+#line 2423 "Zend/zend_language_scanner.l"
 	{
 	if (YYCURSOR > YYLIMIT) {
 		return 0;
@@ -1442,7 +1445,7 @@ yy1:
 	zend_error(E_COMPILE_WARNING,"Unexpected character in input:  '%c' (ASCII=%d) state=%d", yytext[0], yytext[0], YYSTATE);
 	goto restart;
 }
-#line 1446 "Zend/zend_language_scanner.c"
+#line 1449 "Zend/zend_language_scanner.c"
 yy2:
 	YYDEBUG(2, yych);
 	++YYCURSOR;
@@ -1450,7 +1453,7 @@ yy2:
 	yych = *YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 4) goto yy2;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1174 "Zend/zend_language_scanner.l"
+#line 1177 "Zend/zend_language_scanner.l"
 	{
 	zendlval->value.str.val = yytext; /* no copying - intentional */
 	zendlval->value.str.len = yyleng;
@@ -1458,7 +1461,7 @@ yy2:
 	HANDLE_NEWLINES(yytext, yyleng);
 	return T_WHITESPACE;
 }
-#line 1462 "Zend/zend_language_scanner.c"
+#line 1465 "Zend/zend_language_scanner.c"
 yy3:
 	YYDEBUG(3, yych);
 	yych = *++YYCURSOR;
@@ -1466,16 +1469,16 @@ yy3:
 yy4:
 	YYDEBUG(4, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1443 "Zend/zend_language_scanner.l"
+#line 1446 "Zend/zend_language_scanner.l"
 	{
 	return yytext[0];
 }
-#line 1474 "Zend/zend_language_scanner.c"
+#line 1477 "Zend/zend_language_scanner.c"
 yy5:
 	YYDEBUG(5, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 2067 "Zend/zend_language_scanner.l"
+#line 2070 "Zend/zend_language_scanner.l"
 	{
 	int bprefix = (yytext[0] != '"') ? 1 : 0;
 
@@ -1516,12 +1519,12 @@ yy5:
 	BEGIN(ST_DOUBLE_QUOTES);
 	return '"';
 }
-#line 1520 "Zend/zend_language_scanner.c"
+#line 1523 "Zend/zend_language_scanner.c"
 yy6:
 	YYDEBUG(6, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1907 "Zend/zend_language_scanner.l"
+#line 1910 "Zend/zend_language_scanner.l"
 	{
 	while (YYCURSOR < YYLIMIT) {
 		switch (*YYCURSOR++) {
@@ -1555,7 +1558,7 @@ yy6:
 
 	return T_COMMENT;
 }
-#line 1559 "Zend/zend_language_scanner.c"
+#line 1562 "Zend/zend_language_scanner.c"
 yy7:
 	YYDEBUG(7, yych);
 	yych = *++YYCURSOR;
@@ -1587,7 +1590,7 @@ yy10:
 	YYDEBUG(10, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1998 "Zend/zend_language_scanner.l"
+#line 2001 "Zend/zend_language_scanner.l"
 	{
 	register char *s, *t;
 	char *end;
@@ -1655,7 +1658,7 @@ yy10:
 	}
 	return T_CONSTANT_ENCAPSED_STRING;
 }
-#line 1659 "Zend/zend_language_scanner.c"
+#line 1662 "Zend/zend_language_scanner.c"
 yy11:
 	YYDEBUG(11, yych);
 	yyaccept = 0;
@@ -1773,7 +1776,7 @@ yy18:
 yy19:
 	YYDEBUG(19, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1510 "Zend/zend_language_scanner.l"
+#line 1513 "Zend/zend_language_scanner.l"
 	{
 	if (yyleng < MAX_LENGTH_OF_LONG - 1) { /* Won't overflow */
 		zendlval->value.lval = strtol(yytext, NULL, 0);
@@ -1794,7 +1797,7 @@ yy19:
 	zendlval->type = IS_LONG;
 	return T_LNUMBER;
 }
-#line 1798 "Zend/zend_language_scanner.c"
+#line 1801 "Zend/zend_language_scanner.c"
 yy20:
 	YYDEBUG(20, yych);
 	yyaccept = 1;
@@ -1877,13 +1880,13 @@ yy27:
 yy28:
 	YYDEBUG(28, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1900 "Zend/zend_language_scanner.l"
+#line 1903 "Zend/zend_language_scanner.l"
 	{
 	zend_copy_value(zendlval, yytext, yyleng);
 	zendlval->type = IS_STRING;
 	return T_STRING;
 }
-#line 1887 "Zend/zend_language_scanner.c"
+#line 1890 "Zend/zend_language_scanner.c"
 yy29:
 	YYDEBUG(29, yych);
 	yyaccept = 2;
@@ -2159,11 +2162,11 @@ yy49:
 	YYDEBUG(49, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1203 "Zend/zend_language_scanner.l"
+#line 1206 "Zend/zend_language_scanner.l"
 	{
 	return T_NS_SEPARATOR;
 }
-#line 2167 "Zend/zend_language_scanner.c"
+#line 2170 "Zend/zend_language_scanner.c"
 yy50:
 	YYDEBUG(50, yych);
 	yych = *++YYCURSOR;
@@ -2178,22 +2181,22 @@ yy52:
 	YYDEBUG(52, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 2158 "Zend/zend_language_scanner.l"
+#line 2160 "Zend/zend_language_scanner.l"
 	{
 	BEGIN(ST_BACKQUOTE);
 	return '`';
 }
-#line 2187 "Zend/zend_language_scanner.c"
+#line 2190 "Zend/zend_language_scanner.c"
 yy53:
 	YYDEBUG(53, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1448 "Zend/zend_language_scanner.l"
+#line 1451 "Zend/zend_language_scanner.l"
 	{
 	yy_push_state(ST_IN_SCRIPTING TSRMLS_CC);
 	return '{';
 }
-#line 2197 "Zend/zend_language_scanner.c"
+#line 2200 "Zend/zend_language_scanner.c"
 yy54:
 	YYDEBUG(54, yych);
 	yych = *++YYCURSOR;
@@ -2204,7 +2207,7 @@ yy55:
 	YYDEBUG(55, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1460 "Zend/zend_language_scanner.l"
+#line 1463 "Zend/zend_language_scanner.l"
 	{
 	RESET_DOC_COMMENT();
 	if (!zend_stack_is_empty(&SCNG(state_stack))) {
@@ -2212,7 +2215,7 @@ yy55:
 	}
 	return '}';
 }
-#line 2216 "Zend/zend_language_scanner.c"
+#line 2219 "Zend/zend_language_scanner.c"
 yy56:
 	YYDEBUG(56, yych);
 	yych = *++YYCURSOR;
@@ -2220,11 +2223,11 @@ yy56:
 yy57:
 	YYDEBUG(57, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1359 "Zend/zend_language_scanner.l"
+#line 1362 "Zend/zend_language_scanner.l"
 	{
 	return T_IS_NOT_EQUAL;
 }
-#line 2228 "Zend/zend_language_scanner.c"
+#line 2231 "Zend/zend_language_scanner.c"
 yy58:
 	YYDEBUG(58, yych);
 	++YYCURSOR;
@@ -2248,22 +2251,22 @@ yy58:
 yy59:
 	YYDEBUG(59, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1877 "Zend/zend_language_scanner.l"
+#line 1880 "Zend/zend_language_scanner.l"
 	{
 	zend_copy_value(zendlval, (yytext+1), (yyleng-1));
 	zendlval->type = IS_STRING;
 	return T_VARIABLE;
 }
-#line 2258 "Zend/zend_language_scanner.c"
+#line 2261 "Zend/zend_language_scanner.c"
 yy60:
 	YYDEBUG(60, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1391 "Zend/zend_language_scanner.l"
+#line 1394 "Zend/zend_language_scanner.l"
 	{
 	return T_MOD_EQUAL;
 }
-#line 2267 "Zend/zend_language_scanner.c"
+#line 2270 "Zend/zend_language_scanner.c"
 yy61:
 	YYDEBUG(61, yych);
 	yych = *++YYCURSOR;
@@ -2272,7 +2275,7 @@ yy61:
 yy62:
 	YYDEBUG(62, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1984 "Zend/zend_language_scanner.l"
+#line 1987 "Zend/zend_language_scanner.l"
 	{
 	if (CG(asp_tags)) {
 		BEGIN(INITIAL);
@@ -2285,25 +2288,25 @@ yy62:
 		return yytext[0];
 	}
 }
-#line 2289 "Zend/zend_language_scanner.c"
+#line 2292 "Zend/zend_language_scanner.c"
 yy63:
 	YYDEBUG(63, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1419 "Zend/zend_language_scanner.l"
+#line 1422 "Zend/zend_language_scanner.l"
 	{
 	return T_BOOLEAN_AND;
 }
-#line 2298 "Zend/zend_language_scanner.c"
+#line 2301 "Zend/zend_language_scanner.c"
 yy64:
 	YYDEBUG(64, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1403 "Zend/zend_language_scanner.l"
+#line 1406 "Zend/zend_language_scanner.l"
 	{
 	return T_AND_EQUAL;
 }
-#line 2307 "Zend/zend_language_scanner.c"
+#line 2310 "Zend/zend_language_scanner.c"
 yy65:
 	YYDEBUG(65, yych);
 	++YYCURSOR;
@@ -2419,57 +2422,57 @@ yy77:
 	YYDEBUG(77, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1379 "Zend/zend_language_scanner.l"
+#line 1382 "Zend/zend_language_scanner.l"
 	{
 	return T_MUL_EQUAL;
 }
-#line 2427 "Zend/zend_language_scanner.c"
+#line 2430 "Zend/zend_language_scanner.c"
 yy78:
 	YYDEBUG(78, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1339 "Zend/zend_language_scanner.l"
+#line 1342 "Zend/zend_language_scanner.l"
 	{
 	return T_INC;
 }
-#line 2436 "Zend/zend_language_scanner.c"
+#line 2439 "Zend/zend_language_scanner.c"
 yy79:
 	YYDEBUG(79, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1371 "Zend/zend_language_scanner.l"
+#line 1374 "Zend/zend_language_scanner.l"
 	{
 	return T_PLUS_EQUAL;
 }
-#line 2445 "Zend/zend_language_scanner.c"
+#line 2448 "Zend/zend_language_scanner.c"
 yy80:
 	YYDEBUG(80, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1343 "Zend/zend_language_scanner.l"
+#line 1346 "Zend/zend_language_scanner.l"
 	{
 	return T_DEC;
 }
-#line 2454 "Zend/zend_language_scanner.c"
+#line 2457 "Zend/zend_language_scanner.c"
 yy81:
 	YYDEBUG(81, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1375 "Zend/zend_language_scanner.l"
+#line 1378 "Zend/zend_language_scanner.l"
 	{
 	return T_MINUS_EQUAL;
 }
-#line 2463 "Zend/zend_language_scanner.c"
+#line 2466 "Zend/zend_language_scanner.c"
 yy82:
 	YYDEBUG(82, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1169 "Zend/zend_language_scanner.l"
+#line 1172 "Zend/zend_language_scanner.l"
 	{
 	yy_push_state(ST_LOOKING_FOR_PROPERTY TSRMLS_CC);
 	return T_OBJECT_OPERATOR;
 }
-#line 2473 "Zend/zend_language_scanner.c"
+#line 2476 "Zend/zend_language_scanner.c"
 yy83:
 	YYDEBUG(83, yych);
 	yyaccept = 3;
@@ -2486,22 +2489,22 @@ yy83:
 yy84:
 	YYDEBUG(84, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1575 "Zend/zend_language_scanner.l"
+#line 1578 "Zend/zend_language_scanner.l"
 	{
 	zendlval->value.dval = zend_strtod(yytext, NULL);
 	zendlval->type = IS_DOUBLE;
 	return T_DNUMBER;
 }
-#line 2496 "Zend/zend_language_scanner.c"
+#line 2499 "Zend/zend_language_scanner.c"
 yy85:
 	YYDEBUG(85, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1387 "Zend/zend_language_scanner.l"
+#line 1390 "Zend/zend_language_scanner.l"
 	{
 	return T_CONCAT_EQUAL;
 }
-#line 2505 "Zend/zend_language_scanner.c"
+#line 2508 "Zend/zend_language_scanner.c"
 yy86:
 	YYDEBUG(86, yych);
 	yyaccept = 4;
@@ -2510,7 +2513,7 @@ yy86:
 yy87:
 	YYDEBUG(87, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1941 "Zend/zend_language_scanner.l"
+#line 1944 "Zend/zend_language_scanner.l"
 	{
 	int doc_com;
 
@@ -2544,16 +2547,16 @@ yy87:
 
 	return T_COMMENT;
 }
-#line 2548 "Zend/zend_language_scanner.c"
+#line 2551 "Zend/zend_language_scanner.c"
 yy88:
 	YYDEBUG(88, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1383 "Zend/zend_language_scanner.l"
+#line 1386 "Zend/zend_language_scanner.l"
 	{
 	return T_DIV_EQUAL;
 }
-#line 2557 "Zend/zend_language_scanner.c"
+#line 2560 "Zend/zend_language_scanner.c"
 yy89:
 	YYDEBUG(89, yych);
 	yych = *++YYCURSOR;
@@ -2580,11 +2583,11 @@ yy92:
 	YYDEBUG(92, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1199 "Zend/zend_language_scanner.l"
+#line 1202 "Zend/zend_language_scanner.l"
 	{
 	return T_PAAMAYIM_NEKUDOTAYIM;
 }
-#line 2588 "Zend/zend_language_scanner.c"
+#line 2591 "Zend/zend_language_scanner.c"
 yy93:
 	YYDEBUG(93, yych);
 	yych = *++YYCURSOR;
@@ -2601,20 +2604,20 @@ yy94:
 yy95:
 	YYDEBUG(95, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1435 "Zend/zend_language_scanner.l"
+#line 1438 "Zend/zend_language_scanner.l"
 	{
 	return T_SL;
 }
-#line 2609 "Zend/zend_language_scanner.c"
+#line 2612 "Zend/zend_language_scanner.c"
 yy96:
 	YYDEBUG(96, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1363 "Zend/zend_language_scanner.l"
+#line 1366 "Zend/zend_language_scanner.l"
 	{
 	return T_IS_SMALLER_OR_EQUAL;
 }
-#line 2618 "Zend/zend_language_scanner.c"
+#line 2621 "Zend/zend_language_scanner.c"
 yy97:
 	YYDEBUG(97, yych);
 	++YYCURSOR;
@@ -2624,39 +2627,39 @@ yy98:
 	yych = *++YYCURSOR;
 	if (yych == '=') goto yy172;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1355 "Zend/zend_language_scanner.l"
+#line 1358 "Zend/zend_language_scanner.l"
 	{
 	return T_IS_EQUAL;
 }
-#line 2632 "Zend/zend_language_scanner.c"
+#line 2635 "Zend/zend_language_scanner.c"
 yy99:
 	YYDEBUG(99, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1323 "Zend/zend_language_scanner.l"
+#line 1326 "Zend/zend_language_scanner.l"
 	{
 	return T_DOUBLE_ARROW;
 }
-#line 2641 "Zend/zend_language_scanner.c"
+#line 2644 "Zend/zend_language_scanner.c"
 yy100:
 	YYDEBUG(100, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1367 "Zend/zend_language_scanner.l"
+#line 1370 "Zend/zend_language_scanner.l"
 	{
 	return T_IS_GREATER_OR_EQUAL;
 }
-#line 2650 "Zend/zend_language_scanner.c"
+#line 2653 "Zend/zend_language_scanner.c"
 yy101:
 	YYDEBUG(101, yych);
 	yych = *++YYCURSOR;
 	if (yych == '=') goto yy173;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1439 "Zend/zend_language_scanner.l"
+#line 1442 "Zend/zend_language_scanner.l"
 	{
 	return T_SR;
 }
-#line 2660 "Zend/zend_language_scanner.c"
+#line 2663 "Zend/zend_language_scanner.c"
 yy102:
 	YYDEBUG(102, yych);
 	yych = *++YYCURSOR;
@@ -2665,7 +2668,7 @@ yy102:
 yy103:
 	YYDEBUG(103, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1975 "Zend/zend_language_scanner.l"
+#line 1978 "Zend/zend_language_scanner.l"
 	{
 	zendlval->value.str.val = yytext; /* no copying - intentional */
 	zendlval->value.str.len = yyleng;
@@ -2673,7 +2676,7 @@ yy103:
 	BEGIN(INITIAL);
 	return T_CLOSE_TAG;  /* implicit ';' at php-end tag */
 }
-#line 2677 "Zend/zend_language_scanner.c"
+#line 2680 "Zend/zend_language_scanner.c"
 yy104:
 	YYDEBUG(104, yych);
 	yych = *++YYCURSOR;
@@ -2697,11 +2700,11 @@ yy107:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1109 "Zend/zend_language_scanner.l"
+#line 1112 "Zend/zend_language_scanner.l"
 	{
 	return T_AS;
 }
-#line 2705 "Zend/zend_language_scanner.c"
+#line 2708 "Zend/zend_language_scanner.c"
 yy108:
 	YYDEBUG(108, yych);
 	yych = *++YYCURSOR;
@@ -2784,11 +2787,11 @@ yy115:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1077 "Zend/zend_language_scanner.l"
+#line 1080 "Zend/zend_language_scanner.l"
 	{
 	return T_DO;
 }
-#line 2792 "Zend/zend_language_scanner.c"
+#line 2795 "Zend/zend_language_scanner.c"
 yy116:
 	YYDEBUG(116, yych);
 	yych = *++YYCURSOR;
@@ -2870,11 +2873,11 @@ yy127:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1053 "Zend/zend_language_scanner.l"
+#line 1056 "Zend/zend_language_scanner.l"
 	{
 	return T_IF;
 }
-#line 2878 "Zend/zend_language_scanner.c"
+#line 2881 "Zend/zend_language_scanner.c"
 yy128:
 	YYDEBUG(128, yych);
 	yych = *++YYCURSOR;
@@ -2932,11 +2935,11 @@ yy134:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1423 "Zend/zend_language_scanner.l"
+#line 1426 "Zend/zend_language_scanner.l"
 	{
 	return T_LOGICAL_OR;
 }
-#line 2940 "Zend/zend_language_scanner.c"
+#line 2943 "Zend/zend_language_scanner.c"
 yy135:
 	YYDEBUG(135, yych);
 	yych = *++YYCURSOR;
@@ -3043,11 +3046,11 @@ yy147:
 	YYDEBUG(147, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1411 "Zend/zend_language_scanner.l"
+#line 1414 "Zend/zend_language_scanner.l"
 	{
 	return T_XOR_EQUAL;
 }
-#line 3051 "Zend/zend_language_scanner.c"
+#line 3054 "Zend/zend_language_scanner.c"
 yy148:
 	YYDEBUG(148, yych);
 	yych = *++YYCURSOR;
@@ -3074,29 +3077,29 @@ yy149:
 	YYDEBUG(149, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1407 "Zend/zend_language_scanner.l"
+#line 1410 "Zend/zend_language_scanner.l"
 	{
 	return T_OR_EQUAL;
 }
-#line 3082 "Zend/zend_language_scanner.c"
+#line 3085 "Zend/zend_language_scanner.c"
 yy150:
 	YYDEBUG(150, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1415 "Zend/zend_language_scanner.l"
+#line 1418 "Zend/zend_language_scanner.l"
 	{
 	return T_BOOLEAN_OR;
 }
-#line 3091 "Zend/zend_language_scanner.c"
+#line 3094 "Zend/zend_language_scanner.c"
 yy151:
 	YYDEBUG(151, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1351 "Zend/zend_language_scanner.l"
+#line 1354 "Zend/zend_language_scanner.l"
 	{
 	return T_IS_NOT_IDENTICAL;
 }
-#line 3100 "Zend/zend_language_scanner.c"
+#line 3103 "Zend/zend_language_scanner.c"
 yy152:
 	YYDEBUG(152, yych);
 	++YYCURSOR;
@@ -3185,7 +3188,7 @@ yy165:
 	yych = *YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 64) goto yy165;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1485 "Zend/zend_language_scanner.l"
+#line 1488 "Zend/zend_language_scanner.l"
 	{
 	char *bin = yytext + 2; /* Skip "0b" */
 	int len = yyleng - 2;
@@ -3210,7 +3213,7 @@ yy165:
 		return T_DNUMBER;
 	}
 }
-#line 3214 "Zend/zend_language_scanner.c"
+#line 3217 "Zend/zend_language_scanner.c"
 yy166:
 	YYDEBUG(166, yych);
 	yych = *++YYCURSOR;
@@ -3231,7 +3234,7 @@ yy168:
 	yych = *YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 128) goto yy168;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1531 "Zend/zend_language_scanner.l"
+#line 1534 "Zend/zend_language_scanner.l"
 	{
 	char *hex = yytext + 2; /* Skip "0x" */
 	int len = yyleng - 2;
@@ -3256,7 +3259,7 @@ yy168:
 		return T_DNUMBER;
 	}
 }
-#line 3260 "Zend/zend_language_scanner.c"
+#line 3263 "Zend/zend_language_scanner.c"
 yy169:
 	YYDEBUG(169, yych);
 	yych = *++YYCURSOR;
@@ -3295,29 +3298,29 @@ yy171:
 	YYDEBUG(171, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1395 "Zend/zend_language_scanner.l"
+#line 1398 "Zend/zend_language_scanner.l"
 	{
 	return T_SL_EQUAL;
 }
-#line 3303 "Zend/zend_language_scanner.c"
+#line 3306 "Zend/zend_language_scanner.c"
 yy172:
 	YYDEBUG(172, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1347 "Zend/zend_language_scanner.l"
+#line 1350 "Zend/zend_language_scanner.l"
 	{
 	return T_IS_IDENTICAL;
 }
-#line 3312 "Zend/zend_language_scanner.c"
+#line 3315 "Zend/zend_language_scanner.c"
 yy173:
 	YYDEBUG(173, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1399 "Zend/zend_language_scanner.l"
+#line 1402 "Zend/zend_language_scanner.l"
 	{
 	return T_SR_EQUAL;
 }
-#line 3321 "Zend/zend_language_scanner.c"
+#line 3324 "Zend/zend_language_scanner.c"
 yy174:
 	YYDEBUG(174, yych);
 	++YYCURSOR;
@@ -3338,11 +3341,11 @@ yy177:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1427 "Zend/zend_language_scanner.l"
+#line 1430 "Zend/zend_language_scanner.l"
 	{
 	return T_LOGICAL_AND;
 }
-#line 3346 "Zend/zend_language_scanner.c"
+#line 3349 "Zend/zend_language_scanner.c"
 yy178:
 	YYDEBUG(178, yych);
 	yych = *++YYCURSOR;
@@ -3420,11 +3423,11 @@ yy189:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1025 "Zend/zend_language_scanner.l"
+#line 1028 "Zend/zend_language_scanner.l"
 	{
 	return T_EXIT;
 }
-#line 3428 "Zend/zend_language_scanner.c"
+#line 3431 "Zend/zend_language_scanner.c"
 yy190:
 	YYDEBUG(190, yych);
 	yych = *++YYCURSOR;
@@ -3506,11 +3509,11 @@ yy198:
 yy199:
 	YYDEBUG(199, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1081 "Zend/zend_language_scanner.l"
+#line 1084 "Zend/zend_language_scanner.l"
 	{
 	return T_FOR;
 }
-#line 3514 "Zend/zend_language_scanner.c"
+#line 3517 "Zend/zend_language_scanner.c"
 yy200:
 	YYDEBUG(200, yych);
 	yych = *++YYCURSOR;
@@ -3576,11 +3579,11 @@ yy210:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1207 "Zend/zend_language_scanner.l"
+#line 1210 "Zend/zend_language_scanner.l"
 	{
 	return T_NEW;
 }
-#line 3584 "Zend/zend_language_scanner.c"
+#line 3587 "Zend/zend_language_scanner.c"
 yy211:
 	YYDEBUG(211, yych);
 	yych = *++YYCURSOR;
@@ -3650,11 +3653,11 @@ yy220:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1041 "Zend/zend_language_scanner.l"
+#line 1044 "Zend/zend_language_scanner.l"
 	{
 	return T_TRY;
 }
-#line 3658 "Zend/zend_language_scanner.c"
+#line 3661 "Zend/zend_language_scanner.c"
 yy221:
 	YYDEBUG(221, yych);
 	yych = *++YYCURSOR;
@@ -3666,21 +3669,21 @@ yy222:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1271 "Zend/zend_language_scanner.l"
+#line 1274 "Zend/zend_language_scanner.l"
 	{
 	return T_USE;
 }
-#line 3674 "Zend/zend_language_scanner.c"
+#line 3677 "Zend/zend_language_scanner.c"
 yy223:
 	YYDEBUG(223, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1215 "Zend/zend_language_scanner.l"
+#line 1218 "Zend/zend_language_scanner.l"
 	{
 	return T_VAR;
 }
-#line 3684 "Zend/zend_language_scanner.c"
+#line 3687 "Zend/zend_language_scanner.c"
 yy224:
 	YYDEBUG(224, yych);
 	yych = *++YYCURSOR;
@@ -3692,11 +3695,11 @@ yy225:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1431 "Zend/zend_language_scanner.l"
+#line 1434 "Zend/zend_language_scanner.l"
 	{
 	return T_LOGICAL_XOR;
 }
-#line 3700 "Zend/zend_language_scanner.c"
+#line 3703 "Zend/zend_language_scanner.c"
 yy226:
 	YYDEBUG(226, yych);
 	yych = *++YYCURSOR;
@@ -3905,11 +3908,11 @@ yy253:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1121 "Zend/zend_language_scanner.l"
+#line 1124 "Zend/zend_language_scanner.l"
 	{
 	return T_CASE;
 }
-#line 3913 "Zend/zend_language_scanner.c"
+#line 3916 "Zend/zend_language_scanner.c"
 yy254:
 	YYDEBUG(254, yych);
 	yych = *++YYCURSOR;
@@ -3957,11 +3960,11 @@ yy261:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1141 "Zend/zend_language_scanner.l"
+#line 1144 "Zend/zend_language_scanner.l"
 	{
 	return T_ECHO;
 }
-#line 3965 "Zend/zend_language_scanner.c"
+#line 3968 "Zend/zend_language_scanner.c"
 yy262:
 	YYDEBUG(262, yych);
 	yych = *++YYCURSOR;
@@ -3985,11 +3988,11 @@ yy262:
 yy263:
 	YYDEBUG(263, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1065 "Zend/zend_language_scanner.l"
+#line 1068 "Zend/zend_language_scanner.l"
 	{
 	return T_ELSE;
 }
-#line 3993 "Zend/zend_language_scanner.c"
+#line 3996 "Zend/zend_language_scanner.c"
 yy264:
 	YYDEBUG(264, yych);
 	yych = *++YYCURSOR;
@@ -4031,21 +4034,21 @@ yy270:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1247 "Zend/zend_language_scanner.l"
+#line 1250 "Zend/zend_language_scanner.l"
 	{
 	return T_EVAL;
 }
-#line 4039 "Zend/zend_language_scanner.c"
+#line 4042 "Zend/zend_language_scanner.c"
 yy271:
 	YYDEBUG(271, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1021 "Zend/zend_language_scanner.l"
+#line 1024 "Zend/zend_language_scanner.l"
 	{
 	return T_EXIT;
 }
-#line 4049 "Zend/zend_language_scanner.c"
+#line 4052 "Zend/zend_language_scanner.c"
 yy272:
 	YYDEBUG(272, yych);
 	yych = *++YYCURSOR;
@@ -4081,11 +4084,11 @@ yy277:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1137 "Zend/zend_language_scanner.l"
+#line 1140 "Zend/zend_language_scanner.l"
 	{
 	return T_GOTO;
 }
-#line 4089 "Zend/zend_language_scanner.c"
+#line 4092 "Zend/zend_language_scanner.c"
 yy278:
 	YYDEBUG(278, yych);
 	yych = *++YYCURSOR;
@@ -4131,11 +4134,11 @@ yy283:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1327 "Zend/zend_language_scanner.l"
+#line 1330 "Zend/zend_language_scanner.l"
 	{
 	return T_LIST;
 }
-#line 4139 "Zend/zend_language_scanner.c"
+#line 4142 "Zend/zend_language_scanner.c"
 yy284:
 	YYDEBUG(284, yych);
 	yych = *++YYCURSOR;
@@ -4314,11 +4317,11 @@ yy312:
 	}
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1219 "Zend/zend_language_scanner.l"
+#line 1222 "Zend/zend_language_scanner.l"
 	{
 	return T_INT_CAST;
 }
-#line 4322 "Zend/zend_language_scanner.c"
+#line 4325 "Zend/zend_language_scanner.c"
 yy313:
 	YYDEBUG(313, yych);
 	yych = *++YYCURSOR;
@@ -4420,42 +4423,39 @@ yy323:
 yy324:
 	YYDEBUG(324, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 2109 "Zend/zend_language_scanner.l"
+#line 2112 "Zend/zend_language_scanner.l"
 	{
 	char *s;
 	int bprefix = (yytext[0] != '<') ? 1 : 0;
-
-	/* save old heredoc label */
-	Z_STRVAL_P(zendlval) = CG(heredoc);
-	Z_STRLEN_P(zendlval) = CG(heredoc_len);
+	zend_heredoc_label *heredoc_label = emalloc(sizeof(zend_heredoc_label));
 
 	CG(zend_lineno)++;
-	CG(heredoc_len) = yyleng-bprefix-3-1-(yytext[yyleng-2]=='\r'?1:0);
+	heredoc_label->length = yyleng-bprefix-3-1-(yytext[yyleng-2]=='\r'?1:0);
 	s = yytext+bprefix+3;
 	while ((*s == ' ') || (*s == '\t')) {
 		s++;
-		CG(heredoc_len)--;
+		heredoc_label->length--;
 	}
 
 	if (*s == '\'') {
 		s++;
-		CG(heredoc_len) -= 2;
+		heredoc_label->length -= 2;
 
 		BEGIN(ST_NOWDOC);
 	} else {
 		if (*s == '"') {
 			s++;
-			CG(heredoc_len) -= 2;
+			heredoc_label->length -= 2;
 		}
 
 		BEGIN(ST_HEREDOC);
 	}
 
-	CG(heredoc) = estrndup(s, CG(heredoc_len));
+	heredoc_label->label = estrndup(s, heredoc_label->length);
 
 	/* Check for ending label on the next line */
-	if (CG(heredoc_len) < YYLIMIT - YYCURSOR && !memcmp(YYCURSOR, s, CG(heredoc_len))) {
-		YYCTYPE *end = YYCURSOR + CG(heredoc_len);
+	if (heredoc_label->length < YYLIMIT - YYCURSOR && !memcmp(YYCURSOR, s, heredoc_label->length)) {
+		YYCTYPE *end = YYCURSOR + heredoc_label->length;
 
 		if (*end == ';') {
 			end++;
@@ -4466,9 +4466,11 @@ yy324:
 		}
 	}
 
+	zend_ptr_stack_push(&SCNG(heredoc_label_stack), (void *) heredoc_label);
+
 	return T_START_HEREDOC;
 }
-#line 4472 "Zend/zend_language_scanner.c"
+#line 4474 "Zend/zend_language_scanner.c"
 yy325:
 	YYDEBUG(325, yych);
 	yych = *++YYCURSOR;
@@ -4485,21 +4487,21 @@ yy327:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1331 "Zend/zend_language_scanner.l"
+#line 1334 "Zend/zend_language_scanner.l"
 	{
 	return T_ARRAY;
 }
-#line 4493 "Zend/zend_language_scanner.c"
+#line 4495 "Zend/zend_language_scanner.c"
 yy328:
 	YYDEBUG(328, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1129 "Zend/zend_language_scanner.l"
+#line 1132 "Zend/zend_language_scanner.l"
 	{
 	return T_BREAK;
 }
-#line 4503 "Zend/zend_language_scanner.c"
+#line 4505 "Zend/zend_language_scanner.c"
 yy329:
 	YYDEBUG(329, yych);
 	yych = *++YYCURSOR;
@@ -4511,41 +4513,41 @@ yy330:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1045 "Zend/zend_language_scanner.l"
+#line 1048 "Zend/zend_language_scanner.l"
 	{
 	return T_CATCH;
 }
-#line 4519 "Zend/zend_language_scanner.c"
+#line 4521 "Zend/zend_language_scanner.c"
 yy331:
 	YYDEBUG(331, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1149 "Zend/zend_language_scanner.l"
+#line 1152 "Zend/zend_language_scanner.l"
 	{
 	return T_CLASS;
 }
-#line 4529 "Zend/zend_language_scanner.c"
+#line 4531 "Zend/zend_language_scanner.c"
 yy332:
 	YYDEBUG(332, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1211 "Zend/zend_language_scanner.l"
+#line 1214 "Zend/zend_language_scanner.l"
 	{
 	return T_CLONE;
 }
-#line 4539 "Zend/zend_language_scanner.c"
+#line 4541 "Zend/zend_language_scanner.c"
 yy333:
 	YYDEBUG(333, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1033 "Zend/zend_language_scanner.l"
+#line 1036 "Zend/zend_language_scanner.l"
 	{
 	return T_CONST;
 }
-#line 4549 "Zend/zend_language_scanner.c"
+#line 4551 "Zend/zend_language_scanner.c"
 yy334:
 	YYDEBUG(334, yych);
 	yych = *++YYCURSOR;
@@ -4575,11 +4577,11 @@ yy338:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1287 "Zend/zend_language_scanner.l"
+#line 1290 "Zend/zend_language_scanner.l"
 	{
 	return T_EMPTY;
 }
-#line 4583 "Zend/zend_language_scanner.c"
+#line 4585 "Zend/zend_language_scanner.c"
 yy339:
 	YYDEBUG(339, yych);
 	yych = *++YYCURSOR;
@@ -4597,11 +4599,11 @@ yy341:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1061 "Zend/zend_language_scanner.l"
+#line 1064 "Zend/zend_language_scanner.l"
 	{
 	return T_ENDIF;
 }
-#line 4605 "Zend/zend_language_scanner.c"
+#line 4607 "Zend/zend_language_scanner.c"
 yy342:
 	YYDEBUG(342, yych);
 	yych = *++YYCURSOR;
@@ -4625,11 +4627,11 @@ yy345:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1303 "Zend/zend_language_scanner.l"
+#line 1306 "Zend/zend_language_scanner.l"
 	{
 	return T_FINAL;
 }
-#line 4633 "Zend/zend_language_scanner.c"
+#line 4635 "Zend/zend_language_scanner.c"
 yy346:
 	YYDEBUG(346, yych);
 	yych = *++YYCURSOR;
@@ -4683,11 +4685,11 @@ yy354:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1283 "Zend/zend_language_scanner.l"
+#line 1286 "Zend/zend_language_scanner.l"
 	{
 	return T_ISSET;
 }
-#line 4691 "Zend/zend_language_scanner.c"
+#line 4693 "Zend/zend_language_scanner.c"
 yy355:
 	YYDEBUG(355, yych);
 	yych = *++YYCURSOR;
@@ -4699,11 +4701,11 @@ yy356:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1145 "Zend/zend_language_scanner.l"
+#line 1148 "Zend/zend_language_scanner.l"
 	{
 	return T_PRINT;
 }
-#line 4707 "Zend/zend_language_scanner.c"
+#line 4709 "Zend/zend_language_scanner.c"
 yy357:
 	YYDEBUG(357, yych);
 	yych = *++YYCURSOR;
@@ -4751,41 +4753,41 @@ yy364:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1049 "Zend/zend_language_scanner.l"
+#line 1052 "Zend/zend_language_scanner.l"
 	{
 	return T_THROW;
 }
-#line 4759 "Zend/zend_language_scanner.c"
+#line 4761 "Zend/zend_language_scanner.c"
 yy365:
 	YYDEBUG(365, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1157 "Zend/zend_language_scanner.l"
+#line 1160 "Zend/zend_language_scanner.l"
 	{
 	return T_TRAIT;
 }
-#line 4769 "Zend/zend_language_scanner.c"
+#line 4771 "Zend/zend_language_scanner.c"
 yy366:
 	YYDEBUG(366, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1319 "Zend/zend_language_scanner.l"
+#line 1322 "Zend/zend_language_scanner.l"
 	{
 	return T_UNSET;
 }
-#line 4779 "Zend/zend_language_scanner.c"
+#line 4781 "Zend/zend_language_scanner.c"
 yy367:
 	YYDEBUG(367, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1069 "Zend/zend_language_scanner.l"
+#line 1072 "Zend/zend_language_scanner.l"
 	{
 	return T_WHILE;
 }
-#line 4789 "Zend/zend_language_scanner.c"
+#line 4791 "Zend/zend_language_scanner.c"
 yy368:
 	YYDEBUG(368, yych);
 	yych = *++YYCURSOR;
@@ -4874,11 +4876,11 @@ yy380:
 	}
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1239 "Zend/zend_language_scanner.l"
+#line 1242 "Zend/zend_language_scanner.l"
 	{
 	return T_BOOL_CAST;
 }
-#line 4882 "Zend/zend_language_scanner.c"
+#line 4884 "Zend/zend_language_scanner.c"
 yy381:
 	YYDEBUG(381, yych);
 	yych = *++YYCURSOR;
@@ -4907,11 +4909,11 @@ yy385:
 	YYDEBUG(385, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1223 "Zend/zend_language_scanner.l"
+#line 1226 "Zend/zend_language_scanner.l"
 	{
 	return T_DOUBLE_CAST;
 }
-#line 4915 "Zend/zend_language_scanner.c"
+#line 4917 "Zend/zend_language_scanner.c"
 yy386:
 	YYDEBUG(386, yych);
 	yych = *++YYCURSOR;
@@ -4978,11 +4980,11 @@ yy395:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1057 "Zend/zend_language_scanner.l"
+#line 1060 "Zend/zend_language_scanner.l"
 	{
 	return T_ELSEIF;
 }
-#line 4986 "Zend/zend_language_scanner.c"
+#line 4988 "Zend/zend_language_scanner.c"
 yy396:
 	YYDEBUG(396, yych);
 	yych = *++YYCURSOR;
@@ -5012,11 +5014,11 @@ yy397:
 yy398:
 	YYDEBUG(398, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1085 "Zend/zend_language_scanner.l"
+#line 1088 "Zend/zend_language_scanner.l"
 	{
 	return T_ENDFOR;
 }
-#line 5020 "Zend/zend_language_scanner.c"
+#line 5022 "Zend/zend_language_scanner.c"
 yy399:
 	YYDEBUG(399, yych);
 	yych = *++YYCURSOR;
@@ -5052,11 +5054,11 @@ yy404:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1279 "Zend/zend_language_scanner.l"
+#line 1282 "Zend/zend_language_scanner.l"
 	{
 	return T_GLOBAL;
 }
-#line 5060 "Zend/zend_language_scanner.c"
+#line 5062 "Zend/zend_language_scanner.c"
 yy405:
 	YYDEBUG(405, yych);
 	yych = *++YYCURSOR;
@@ -5110,11 +5112,11 @@ yy413:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1315 "Zend/zend_language_scanner.l"
+#line 1318 "Zend/zend_language_scanner.l"
 	{
 	return T_PUBLIC;
 }
-#line 5118 "Zend/zend_language_scanner.c"
+#line 5120 "Zend/zend_language_scanner.c"
 yy414:
 	YYDEBUG(414, yych);
 	yych = *++YYCURSOR;
@@ -5126,31 +5128,31 @@ yy415:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1037 "Zend/zend_language_scanner.l"
+#line 1040 "Zend/zend_language_scanner.l"
 	{
 	return T_RETURN;
 }
-#line 5134 "Zend/zend_language_scanner.c"
+#line 5136 "Zend/zend_language_scanner.c"
 yy416:
 	YYDEBUG(416, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1295 "Zend/zend_language_scanner.l"
+#line 1298 "Zend/zend_language_scanner.l"
 	{
 	return T_STATIC;
 }
-#line 5144 "Zend/zend_language_scanner.c"
+#line 5146 "Zend/zend_language_scanner.c"
 yy417:
 	YYDEBUG(417, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1113 "Zend/zend_language_scanner.l"
+#line 1116 "Zend/zend_language_scanner.l"
 	{
 	return T_SWITCH;
 }
-#line 5154 "Zend/zend_language_scanner.c"
+#line 5156 "Zend/zend_language_scanner.c"
 yy418:
 	YYDEBUG(418, yych);
 	yych = *++YYCURSOR;
@@ -5205,11 +5207,11 @@ yy427:
 	YYDEBUG(427, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1231 "Zend/zend_language_scanner.l"
+#line 1234 "Zend/zend_language_scanner.l"
 	{
 	return T_ARRAY_CAST;
 }
-#line 5213 "Zend/zend_language_scanner.c"
+#line 5215 "Zend/zend_language_scanner.c"
 yy428:
 	YYDEBUG(428, yych);
 	++YYCURSOR;
@@ -5252,11 +5254,11 @@ yy432:
 	YYDEBUG(432, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1243 "Zend/zend_language_scanner.l"
+#line 1246 "Zend/zend_language_scanner.l"
 	{
 	return T_UNSET_CAST;
 }
-#line 5260 "Zend/zend_language_scanner.c"
+#line 5262 "Zend/zend_language_scanner.c"
 yy433:
 	YYDEBUG(433, yych);
 	yych = *++YYCURSOR;
@@ -5286,21 +5288,21 @@ yy437:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1097 "Zend/zend_language_scanner.l"
+#line 1100 "Zend/zend_language_scanner.l"
 	{
 	return T_DECLARE;
 }
-#line 5294 "Zend/zend_language_scanner.c"
+#line 5296 "Zend/zend_language_scanner.c"
 yy438:
 	YYDEBUG(438, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1125 "Zend/zend_language_scanner.l"
+#line 1128 "Zend/zend_language_scanner.l"
 	{
 	return T_DEFAULT;
 }
-#line 5304 "Zend/zend_language_scanner.c"
+#line 5306 "Zend/zend_language_scanner.c"
 yy439:
 	YYDEBUG(439, yych);
 	yych = *++YYCURSOR;
@@ -5330,21 +5332,21 @@ yy443:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1161 "Zend/zend_language_scanner.l"
+#line 1164 "Zend/zend_language_scanner.l"
 	{
 	return T_EXTENDS;
 }
-#line 5338 "Zend/zend_language_scanner.c"
+#line 5340 "Zend/zend_language_scanner.c"
 yy444:
 	YYDEBUG(444, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1089 "Zend/zend_language_scanner.l"
+#line 1092 "Zend/zend_language_scanner.l"
 	{
 	return T_FOREACH;
 }
-#line 5348 "Zend/zend_language_scanner.c"
+#line 5350 "Zend/zend_language_scanner.c"
 yy445:
 	YYDEBUG(445, yych);
 	yych = *++YYCURSOR;
@@ -5378,11 +5380,11 @@ yy447:
 yy448:
 	YYDEBUG(448, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1251 "Zend/zend_language_scanner.l"
+#line 1254 "Zend/zend_language_scanner.l"
 	{
 	return T_INCLUDE;
 }
-#line 5386 "Zend/zend_language_scanner.c"
+#line 5388 "Zend/zend_language_scanner.c"
 yy449:
 	YYDEBUG(449, yych);
 	yych = *++YYCURSOR;
@@ -5412,11 +5414,11 @@ yy453:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1307 "Zend/zend_language_scanner.l"
+#line 1310 "Zend/zend_language_scanner.l"
 	{
 	return T_PRIVATE;
 }
-#line 5420 "Zend/zend_language_scanner.c"
+#line 5422 "Zend/zend_language_scanner.c"
 yy454:
 	YYDEBUG(454, yych);
 	yych = *++YYCURSOR;
@@ -5444,11 +5446,11 @@ yy455:
 yy456:
 	YYDEBUG(456, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1259 "Zend/zend_language_scanner.l"
+#line 1262 "Zend/zend_language_scanner.l"
 	{
 	return T_REQUIRE;
 }
-#line 5452 "Zend/zend_language_scanner.c"
+#line 5454 "Zend/zend_language_scanner.c"
 yy457:
 	YYDEBUG(457, yych);
 	yych = *++YYCURSOR;
@@ -5459,7 +5461,7 @@ yy458:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1683 "Zend/zend_language_scanner.l"
+#line 1686 "Zend/zend_language_scanner.l"
 	{
 	char *filename = zend_get_compiled_filename(TSRMLS_C);
 	const size_t filename_len = strlen(filename);
@@ -5486,7 +5488,7 @@ yy458:
 	zendlval->type = IS_STRING;
 	return T_DIR;
 }
-#line 5490 "Zend/zend_language_scanner.c"
+#line 5492 "Zend/zend_language_scanner.c"
 yy459:
 	YYDEBUG(459, yych);
 	yych = *++YYCURSOR;
@@ -5530,20 +5532,20 @@ yy466:
 	YYDEBUG(466, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1227 "Zend/zend_language_scanner.l"
+#line 1230 "Zend/zend_language_scanner.l"
 	{
 	return T_STRING_CAST;
 }
-#line 5538 "Zend/zend_language_scanner.c"
+#line 5540 "Zend/zend_language_scanner.c"
 yy467:
 	YYDEBUG(467, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1235 "Zend/zend_language_scanner.l"
+#line 1238 "Zend/zend_language_scanner.l"
 	{
 	return T_OBJECT_CAST;
 }
-#line 5547 "Zend/zend_language_scanner.c"
+#line 5549 "Zend/zend_language_scanner.c"
 yy468:
 	YYDEBUG(468, yych);
 	++YYCURSOR;
@@ -5568,31 +5570,31 @@ yy469:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1299 "Zend/zend_language_scanner.l"
+#line 1302 "Zend/zend_language_scanner.l"
 	{
 	return T_ABSTRACT;
 }
-#line 5576 "Zend/zend_language_scanner.c"
+#line 5578 "Zend/zend_language_scanner.c"
 yy470:
 	YYDEBUG(470, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1335 "Zend/zend_language_scanner.l"
+#line 1338 "Zend/zend_language_scanner.l"
 	{
  return T_CALLABLE;
 }
-#line 5586 "Zend/zend_language_scanner.c"
+#line 5588 "Zend/zend_language_scanner.c"
 yy471:
 	YYDEBUG(471, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1133 "Zend/zend_language_scanner.l"
+#line 1136 "Zend/zend_language_scanner.l"
 	{
 	return T_CONTINUE;
 }
-#line 5596 "Zend/zend_language_scanner.c"
+#line 5598 "Zend/zend_language_scanner.c"
 yy472:
 	YYDEBUG(472, yych);
 	yych = *++YYCURSOR;
@@ -5616,21 +5618,21 @@ yy475:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1073 "Zend/zend_language_scanner.l"
+#line 1076 "Zend/zend_language_scanner.l"
 	{
 	return T_ENDWHILE;
 }
-#line 5624 "Zend/zend_language_scanner.c"
+#line 5626 "Zend/zend_language_scanner.c"
 yy476:
 	YYDEBUG(476, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1029 "Zend/zend_language_scanner.l"
+#line 1032 "Zend/zend_language_scanner.l"
 	{
 	return T_FUNCTION;
 }
-#line 5634 "Zend/zend_language_scanner.c"
+#line 5636 "Zend/zend_language_scanner.c"
 yy477:
 	YYDEBUG(477, yych);
 	yych = *++YYCURSOR;
@@ -5689,7 +5691,7 @@ yy486:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1671 "Zend/zend_language_scanner.l"
+#line 1674 "Zend/zend_language_scanner.l"
 	{
 	char *filename = zend_get_compiled_filename(TSRMLS_C);
 
@@ -5701,7 +5703,7 @@ yy486:
 	zendlval->type = IS_STRING;
 	return T_FILE;
 }
-#line 5705 "Zend/zend_language_scanner.c"
+#line 5707 "Zend/zend_language_scanner.c"
 yy487:
 	YYDEBUG(487, yych);
 	yych = *++YYCURSOR;
@@ -5719,13 +5721,13 @@ yy489:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1665 "Zend/zend_language_scanner.l"
+#line 1668 "Zend/zend_language_scanner.l"
 	{
 	zendlval->value.lval = CG(zend_lineno);
 	zendlval->type = IS_LONG;
 	return T_LINE;
 }
-#line 5729 "Zend/zend_language_scanner.c"
+#line 5731 "Zend/zend_language_scanner.c"
 yy490:
 	YYDEBUG(490, yych);
 	yych = *++YYCURSOR;
@@ -5759,11 +5761,11 @@ yy495:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1117 "Zend/zend_language_scanner.l"
+#line 1120 "Zend/zend_language_scanner.l"
 	{
 	return T_ENDSWITCH;
 }
-#line 5767 "Zend/zend_language_scanner.c"
+#line 5769 "Zend/zend_language_scanner.c"
 yy496:
 	YYDEBUG(496, yych);
 	yych = *++YYCURSOR;
@@ -5787,41 +5789,41 @@ yy499:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1275 "Zend/zend_language_scanner.l"
+#line 1278 "Zend/zend_language_scanner.l"
 	{
         return T_INSTEADOF;
 }
-#line 5795 "Zend/zend_language_scanner.c"
+#line 5797 "Zend/zend_language_scanner.c"
 yy500:
 	YYDEBUG(500, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1153 "Zend/zend_language_scanner.l"
+#line 1156 "Zend/zend_language_scanner.l"
 	{
 	return T_INTERFACE;
 }
-#line 5805 "Zend/zend_language_scanner.c"
+#line 5807 "Zend/zend_language_scanner.c"
 yy501:
 	YYDEBUG(501, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1267 "Zend/zend_language_scanner.l"
+#line 1270 "Zend/zend_language_scanner.l"
 	{
 	return T_NAMESPACE;
 }
-#line 5815 "Zend/zend_language_scanner.c"
+#line 5817 "Zend/zend_language_scanner.c"
 yy502:
 	YYDEBUG(502, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1311 "Zend/zend_language_scanner.l"
+#line 1314 "Zend/zend_language_scanner.l"
 	{
 	return T_PROTECTED;
 }
-#line 5825 "Zend/zend_language_scanner.c"
+#line 5827 "Zend/zend_language_scanner.c"
 yy503:
 	YYDEBUG(503, yych);
 	yych = *++YYCURSOR;
@@ -5833,7 +5835,7 @@ yy504:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1581 "Zend/zend_language_scanner.l"
+#line 1584 "Zend/zend_language_scanner.l"
 	{
 	const char *class_name = NULL;
 	
@@ -5860,7 +5862,7 @@ yy504:
 	}
 	return T_CLASS_C;
 }
-#line 5864 "Zend/zend_language_scanner.c"
+#line 5866 "Zend/zend_language_scanner.c"
 yy505:
 	YYDEBUG(505, yych);
 	yych = *++YYCURSOR;
@@ -5889,7 +5891,7 @@ yy509:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1608 "Zend/zend_language_scanner.l"
+#line 1611 "Zend/zend_language_scanner.l"
 	{
 	const char *trait_name = NULL;
 	
@@ -5909,37 +5911,37 @@ yy509:
 	
 	return T_TRAIT_C;
 }
-#line 5913 "Zend/zend_language_scanner.c"
+#line 5915 "Zend/zend_language_scanner.c"
 yy510:
 	YYDEBUG(510, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1101 "Zend/zend_language_scanner.l"
+#line 1104 "Zend/zend_language_scanner.l"
 	{
 	return T_ENDDECLARE;
 }
-#line 5923 "Zend/zend_language_scanner.c"
+#line 5925 "Zend/zend_language_scanner.c"
 yy511:
 	YYDEBUG(511, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1093 "Zend/zend_language_scanner.l"
+#line 1096 "Zend/zend_language_scanner.l"
 	{
 	return T_ENDFOREACH;
 }
-#line 5933 "Zend/zend_language_scanner.c"
+#line 5935 "Zend/zend_language_scanner.c"
 yy512:
 	YYDEBUG(512, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1165 "Zend/zend_language_scanner.l"
+#line 1168 "Zend/zend_language_scanner.l"
 	{
 	return T_IMPLEMENTS;
 }
-#line 5943 "Zend/zend_language_scanner.c"
+#line 5945 "Zend/zend_language_scanner.c"
 yy513:
 	YYDEBUG(513, yych);
 	yych = *++YYCURSOR;
@@ -5951,11 +5953,11 @@ yy514:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1105 "Zend/zend_language_scanner.l"
+#line 1108 "Zend/zend_language_scanner.l"
 	{
 	return T_INSTANCEOF;
 }
-#line 5959 "Zend/zend_language_scanner.c"
+#line 5961 "Zend/zend_language_scanner.c"
 yy515:
 	YYDEBUG(515, yych);
 	yych = *++YYCURSOR;
@@ -5978,7 +5980,7 @@ yy518:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1644 "Zend/zend_language_scanner.l"
+#line 1647 "Zend/zend_language_scanner.l"
 	{
 	const char *class_name = CG(active_class_entry) ? CG(active_class_entry)->name : NULL;
 	const char *func_name = CG(active_op_array)? CG(active_op_array)->function_name : NULL;
@@ -5999,7 +6001,7 @@ yy518:
 	zendlval->type = IS_STRING;
 	return T_METHOD_C;
 }
-#line 6003 "Zend/zend_language_scanner.c"
+#line 6005 "Zend/zend_language_scanner.c"
 yy519:
 	YYDEBUG(519, yych);
 	yych = *++YYCURSOR;
@@ -6039,27 +6041,27 @@ yy525:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1255 "Zend/zend_language_scanner.l"
+#line 1258 "Zend/zend_language_scanner.l"
 	{
 	return T_INCLUDE_ONCE;
 }
-#line 6047 "Zend/zend_language_scanner.c"
+#line 6049 "Zend/zend_language_scanner.c"
 yy526:
 	YYDEBUG(526, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1263 "Zend/zend_language_scanner.l"
+#line 1266 "Zend/zend_language_scanner.l"
 	{
 	return T_REQUIRE_ONCE;
 }
-#line 6057 "Zend/zend_language_scanner.c"
+#line 6059 "Zend/zend_language_scanner.c"
 yy527:
 	YYDEBUG(527, yych);
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1628 "Zend/zend_language_scanner.l"
+#line 1631 "Zend/zend_language_scanner.l"
 	{
 	const char *func_name = NULL;
 
@@ -6075,7 +6077,7 @@ yy527:
 	zendlval->type = IS_STRING;
 	return T_FUNC_C;
 }
-#line 6079 "Zend/zend_language_scanner.c"
+#line 6081 "Zend/zend_language_scanner.c"
 yy528:
 	YYDEBUG(528, yych);
 	yych = *++YYCURSOR;
@@ -6098,7 +6100,7 @@ yy531:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1710 "Zend/zend_language_scanner.l"
+#line 1713 "Zend/zend_language_scanner.l"
 	{
 	if (CG(current_namespace)) {
 		*zendlval = *CG(current_namespace);
@@ -6108,7 +6110,7 @@ yy531:
 	}
 	return T_NS_C;
 }
-#line 6112 "Zend/zend_language_scanner.c"
+#line 6114 "Zend/zend_language_scanner.c"
 yy532:
 	YYDEBUG(532, yych);
 	yych = *++YYCURSOR;
@@ -6119,11 +6121,11 @@ yy533:
 	yych = *++YYCURSOR;
 	if (yybm_ST_IN_SCRIPTING[0+yych] & 16) goto yy35;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1291 "Zend/zend_language_scanner.l"
+#line 1294 "Zend/zend_language_scanner.l"
 	{
 	return T_HALT_COMPILER;
 }
-#line 6127 "Zend/zend_language_scanner.c"
+#line 6129 "Zend/zend_language_scanner.c"
 /* *********************************** */
 yyc_ST_LOOKING_FOR_PROPERTY:
 	YYFILL(2);
@@ -6151,13 +6153,13 @@ yy535:
 yy536:
 	YYDEBUG(536, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1193 "Zend/zend_language_scanner.l"
+#line 1196 "Zend/zend_language_scanner.l"
 	{
 	yyless(0);
 	yy_pop_state(TSRMLS_C);
 	goto restart;
 }
-#line 6161 "Zend/zend_language_scanner.c"
+#line 6163 "Zend/zend_language_scanner.c"
 yy537:
 	YYDEBUG(537, yych);
 	++YYCURSOR;
@@ -6165,7 +6167,7 @@ yy537:
 	yych = *YYCURSOR;
 	if (yybm_ST_LOOKING_FOR_PROPERTY[0+yych] & 64) goto yy537;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1174 "Zend/zend_language_scanner.l"
+#line 1177 "Zend/zend_language_scanner.l"
 	{
 	zendlval->value.str.val = yytext; /* no copying - intentional */
 	zendlval->value.str.len = yyleng;
@@ -6173,7 +6175,7 @@ yy537:
 	HANDLE_NEWLINES(yytext, yyleng);
 	return T_WHITESPACE;
 }
-#line 6177 "Zend/zend_language_scanner.c"
+#line 6179 "Zend/zend_language_scanner.c"
 yy538:
 	YYDEBUG(538, yych);
 	yych = *++YYCURSOR;
@@ -6186,23 +6188,23 @@ yy539:
 	yych = *YYCURSOR;
 	if (yybm_ST_LOOKING_FOR_PROPERTY[0+yych] & 128) goto yy539;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1186 "Zend/zend_language_scanner.l"
+#line 1189 "Zend/zend_language_scanner.l"
 	{
 	yy_pop_state(TSRMLS_C);
 	zend_copy_value(zendlval, yytext, yyleng);
 	zendlval->type = IS_STRING;
 	return T_STRING;
 }
-#line 6197 "Zend/zend_language_scanner.c"
+#line 6199 "Zend/zend_language_scanner.c"
 yy540:
 	YYDEBUG(540, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1182 "Zend/zend_language_scanner.l"
+#line 1185 "Zend/zend_language_scanner.l"
 	{
 	return T_OBJECT_OPERATOR;
 }
-#line 6206 "Zend/zend_language_scanner.c"
+#line 6208 "Zend/zend_language_scanner.c"
 /* *********************************** */
 yyc_ST_BACKQUOTE:
 	YYFILL(2);
@@ -6218,7 +6220,7 @@ yyc_ST_BACKQUOTE:
 yy542:
 	YYDEBUG(542, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 2246 "Zend/zend_language_scanner.l"
+#line 2249 "Zend/zend_language_scanner.l"
 	{
 	if (YYCURSOR > YYLIMIT) {
 		return 0;
@@ -6259,7 +6261,7 @@ yy542:
 	zend_scan_escape_string(zendlval, yytext, yyleng, '`' TSRMLS_CC);
 	return T_ENCAPSED_AND_WHITESPACE;
 }
-#line 6263 "Zend/zend_language_scanner.c"
+#line 6265 "Zend/zend_language_scanner.c"
 yy543:
 	YYDEBUG(543, yych);
 	yych = *++YYCURSOR;
@@ -6282,12 +6284,12 @@ yy544:
 	YYDEBUG(544, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 2190 "Zend/zend_language_scanner.l"
+#line 2193 "Zend/zend_language_scanner.l"
 	{
 	BEGIN(ST_IN_SCRIPTING);
 	return '`';
 }
-#line 6291 "Zend/zend_language_scanner.c"
+#line 6293 "Zend/zend_language_scanner.c"
 yy545:
 	YYDEBUG(545, yych);
 	yych = *++YYCURSOR;
@@ -6305,35 +6307,35 @@ yy546:
 yy547:
 	YYDEBUG(547, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1877 "Zend/zend_language_scanner.l"
+#line 1880 "Zend/zend_language_scanner.l"
 	{
 	zend_copy_value(zendlval, (yytext+1), (yyleng-1));
 	zendlval->type = IS_STRING;
 	return T_VARIABLE;
 }
-#line 6315 "Zend/zend_language_scanner.c"
+#line 6317 "Zend/zend_language_scanner.c"
 yy548:
 	YYDEBUG(548, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1454 "Zend/zend_language_scanner.l"
+#line 1457 "Zend/zend_language_scanner.l"
 	{
 	yy_push_state(ST_LOOKING_FOR_VARNAME TSRMLS_CC);
 	return T_DOLLAR_OPEN_CURLY_BRACES;
 }
-#line 6325 "Zend/zend_language_scanner.c"
+#line 6327 "Zend/zend_language_scanner.c"
 yy549:
 	YYDEBUG(549, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 2177 "Zend/zend_language_scanner.l"
+#line 2180 "Zend/zend_language_scanner.l"
 	{
 	zendlval->value.lval = (long) '{';
 	yy_push_state(ST_IN_SCRIPTING TSRMLS_CC);
 	yyless(1);
 	return T_CURLY_OPEN;
 }
-#line 6337 "Zend/zend_language_scanner.c"
+#line 6339 "Zend/zend_language_scanner.c"
 yy550:
 	YYDEBUG(550, yych);
 	yych = *++YYCURSOR;
@@ -6346,7 +6348,7 @@ yy552:
 	YYDEBUG(552, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1869 "Zend/zend_language_scanner.l"
+#line 1872 "Zend/zend_language_scanner.l"
 	{
 	yyless(yyleng - 1);
 	yy_push_state(ST_VAR_OFFSET TSRMLS_CC);
@@ -6354,7 +6356,7 @@ yy552:
 	zendlval->type = IS_STRING;
 	return T_VARIABLE;
 }
-#line 6358 "Zend/zend_language_scanner.c"
+#line 6360 "Zend/zend_language_scanner.c"
 yy553:
 	YYDEBUG(553, yych);
 	yych = *++YYCURSOR;
@@ -6371,7 +6373,7 @@ yy554:
 	YYDEBUG(554, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1859 "Zend/zend_language_scanner.l"
+#line 1862 "Zend/zend_language_scanner.l"
 	{
 	yyless(yyleng - 3);
 	yy_push_state(ST_LOOKING_FOR_PROPERTY TSRMLS_CC);
@@ -6379,7 +6381,7 @@ yy554:
 	zendlval->type = IS_STRING;
 	return T_VARIABLE;
 }
-#line 6383 "Zend/zend_language_scanner.c"
+#line 6385 "Zend/zend_language_scanner.c"
 /* *********************************** */
 yyc_ST_DOUBLE_QUOTES:
 	YYFILL(2);
@@ -6395,7 +6397,7 @@ yyc_ST_DOUBLE_QUOTES:
 yy556:
 	YYDEBUG(556, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 2196 "Zend/zend_language_scanner.l"
+#line 2199 "Zend/zend_language_scanner.l"
 	{
 	if (GET_DOUBLE_QUOTES_SCANNED_LENGTH()) {
 		YYCURSOR += GET_DOUBLE_QUOTES_SCANNED_LENGTH() - 1;
@@ -6444,17 +6446,17 @@ double_quotes_scan_done:
 	zend_scan_escape_string(zendlval, yytext, yyleng, '"' TSRMLS_CC);
 	return T_ENCAPSED_AND_WHITESPACE;
 }
-#line 6448 "Zend/zend_language_scanner.c"
+#line 6450 "Zend/zend_language_scanner.c"
 yy557:
 	YYDEBUG(557, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 2185 "Zend/zend_language_scanner.l"
+#line 2188 "Zend/zend_language_scanner.l"
 	{
 	BEGIN(ST_IN_SCRIPTING);
 	return '"';
 }
-#line 6458 "Zend/zend_language_scanner.c"
+#line 6460 "Zend/zend_language_scanner.c"
 yy558:
 	YYDEBUG(558, yych);
 	yych = *++YYCURSOR;
@@ -6490,35 +6492,35 @@ yy560:
 yy561:
 	YYDEBUG(561, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1877 "Zend/zend_language_scanner.l"
+#line 1880 "Zend/zend_language_scanner.l"
 	{
 	zend_copy_value(zendlval, (yytext+1), (yyleng-1));
 	zendlval->type = IS_STRING;
 	return T_VARIABLE;
 }
-#line 6500 "Zend/zend_language_scanner.c"
+#line 6502 "Zend/zend_language_scanner.c"
 yy562:
 	YYDEBUG(562, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1454 "Zend/zend_language_scanner.l"
+#line 1457 "Zend/zend_language_scanner.l"
 	{
 	yy_push_state(ST_LOOKING_FOR_VARNAME TSRMLS_CC);
 	return T_DOLLAR_OPEN_CURLY_BRACES;
 }
-#line 6510 "Zend/zend_language_scanner.c"
+#line 6512 "Zend/zend_language_scanner.c"
 yy563:
 	YYDEBUG(563, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 2177 "Zend/zend_language_scanner.l"
+#line 2180 "Zend/zend_language_scanner.l"
 	{
 	zendlval->value.lval = (long) '{';
 	yy_push_state(ST_IN_SCRIPTING TSRMLS_CC);
 	yyless(1);
 	return T_CURLY_OPEN;
 }
-#line 6522 "Zend/zend_language_scanner.c"
+#line 6524 "Zend/zend_language_scanner.c"
 yy564:
 	YYDEBUG(564, yych);
 	yych = *++YYCURSOR;
@@ -6531,7 +6533,7 @@ yy566:
 	YYDEBUG(566, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1869 "Zend/zend_language_scanner.l"
+#line 1872 "Zend/zend_language_scanner.l"
 	{
 	yyless(yyleng - 1);
 	yy_push_state(ST_VAR_OFFSET TSRMLS_CC);
@@ -6539,7 +6541,7 @@ yy566:
 	zendlval->type = IS_STRING;
 	return T_VARIABLE;
 }
-#line 6543 "Zend/zend_language_scanner.c"
+#line 6545 "Zend/zend_language_scanner.c"
 yy567:
 	YYDEBUG(567, yych);
 	yych = *++YYCURSOR;
@@ -6556,7 +6558,7 @@ yy568:
 	YYDEBUG(568, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1859 "Zend/zend_language_scanner.l"
+#line 1862 "Zend/zend_language_scanner.l"
 	{
 	yyless(yyleng - 3);
 	yy_push_state(ST_LOOKING_FOR_PROPERTY TSRMLS_CC);
@@ -6564,7 +6566,7 @@ yy568:
 	zendlval->type = IS_STRING;
 	return T_VARIABLE;
 }
-#line 6568 "Zend/zend_language_scanner.c"
+#line 6570 "Zend/zend_language_scanner.c"
 /* *********************************** */
 yyc_ST_HEREDOC:
 	YYFILL(2);
@@ -6576,9 +6578,11 @@ yyc_ST_HEREDOC:
 yy570:
 	YYDEBUG(570, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 2288 "Zend/zend_language_scanner.l"
+#line 2291 "Zend/zend_language_scanner.l"
 	{
 	int newline = 0;
+
+	zend_heredoc_label *heredoc_label = zend_ptr_stack_top(&SCNG(heredoc_label_stack));
 
 	if (YYCURSOR > YYLIMIT) {
 		return 0;
@@ -6595,8 +6599,8 @@ yy570:
 				/* fall through */
 			case '\n':
 				/* Check for ending label on the next line */
-				if (IS_LABEL_START(*YYCURSOR) && CG(heredoc_len) < YYLIMIT - YYCURSOR && !memcmp(YYCURSOR, CG(heredoc), CG(heredoc_len))) {
-					YYCTYPE *end = YYCURSOR + CG(heredoc_len);
+				if (IS_LABEL_START(*YYCURSOR) && heredoc_label->length < YYLIMIT - YYCURSOR && !memcmp(YYCURSOR, heredoc_label->label, heredoc_label->length)) {
+					YYCTYPE *end = YYCURSOR + heredoc_label->length;
 
 					if (*end == ';') {
 						end++;
@@ -6647,7 +6651,7 @@ heredoc_scan_done:
 	zend_scan_escape_string(zendlval, yytext, yyleng - newline, 0 TSRMLS_CC);
 	return T_ENCAPSED_AND_WHITESPACE;
 }
-#line 6651 "Zend/zend_language_scanner.c"
+#line 6655 "Zend/zend_language_scanner.c"
 yy571:
 	YYDEBUG(571, yych);
 	yych = *++YYCURSOR;
@@ -6683,35 +6687,35 @@ yy573:
 yy574:
 	YYDEBUG(574, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1877 "Zend/zend_language_scanner.l"
+#line 1880 "Zend/zend_language_scanner.l"
 	{
 	zend_copy_value(zendlval, (yytext+1), (yyleng-1));
 	zendlval->type = IS_STRING;
 	return T_VARIABLE;
 }
-#line 6693 "Zend/zend_language_scanner.c"
+#line 6697 "Zend/zend_language_scanner.c"
 yy575:
 	YYDEBUG(575, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1454 "Zend/zend_language_scanner.l"
+#line 1457 "Zend/zend_language_scanner.l"
 	{
 	yy_push_state(ST_LOOKING_FOR_VARNAME TSRMLS_CC);
 	return T_DOLLAR_OPEN_CURLY_BRACES;
 }
-#line 6703 "Zend/zend_language_scanner.c"
+#line 6707 "Zend/zend_language_scanner.c"
 yy576:
 	YYDEBUG(576, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 2177 "Zend/zend_language_scanner.l"
+#line 2180 "Zend/zend_language_scanner.l"
 	{
 	zendlval->value.lval = (long) '{';
 	yy_push_state(ST_IN_SCRIPTING TSRMLS_CC);
 	yyless(1);
 	return T_CURLY_OPEN;
 }
-#line 6715 "Zend/zend_language_scanner.c"
+#line 6719 "Zend/zend_language_scanner.c"
 yy577:
 	YYDEBUG(577, yych);
 	yych = *++YYCURSOR;
@@ -6724,7 +6728,7 @@ yy579:
 	YYDEBUG(579, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1869 "Zend/zend_language_scanner.l"
+#line 1872 "Zend/zend_language_scanner.l"
 	{
 	yyless(yyleng - 1);
 	yy_push_state(ST_VAR_OFFSET TSRMLS_CC);
@@ -6732,7 +6736,7 @@ yy579:
 	zendlval->type = IS_STRING;
 	return T_VARIABLE;
 }
-#line 6736 "Zend/zend_language_scanner.c"
+#line 6740 "Zend/zend_language_scanner.c"
 yy580:
 	YYDEBUG(580, yych);
 	yych = *++YYCURSOR;
@@ -6749,7 +6753,7 @@ yy581:
 	YYDEBUG(581, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1859 "Zend/zend_language_scanner.l"
+#line 1862 "Zend/zend_language_scanner.l"
 	{
 	yyless(yyleng - 3);
 	yy_push_state(ST_LOOKING_FOR_PROPERTY TSRMLS_CC);
@@ -6757,7 +6761,7 @@ yy581:
 	zendlval->type = IS_STRING;
 	return T_VARIABLE;
 }
-#line 6761 "Zend/zend_language_scanner.c"
+#line 6765 "Zend/zend_language_scanner.c"
 /* *********************************** */
 yyc_ST_LOOKING_FOR_VARNAME:
 	YYFILL(1);
@@ -6776,14 +6780,14 @@ yy583:
 	YYDEBUG(583, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1478 "Zend/zend_language_scanner.l"
+#line 1481 "Zend/zend_language_scanner.l"
 	{
 	yyless(0);
 	yy_pop_state(TSRMLS_C);
 	yy_push_state(ST_IN_SCRIPTING TSRMLS_CC);
 	goto restart;
 }
-#line 6787 "Zend/zend_language_scanner.c"
+#line 6791 "Zend/zend_language_scanner.c"
 yy584:
 	YYDEBUG(584, yych);
 	++YYCURSOR;
@@ -6791,7 +6795,7 @@ yy584:
 	yych = *YYCURSOR;
 	if (yybm_ST_LOOKING_FOR_VARNAME[0+yych] & 128) goto yy584;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1469 "Zend/zend_language_scanner.l"
+#line 1472 "Zend/zend_language_scanner.l"
 	{
 	zend_copy_value(zendlval, yytext, yyleng);
 	zendlval->type = IS_STRING;
@@ -6799,7 +6803,7 @@ yy584:
 	yy_push_state(ST_IN_SCRIPTING TSRMLS_CC);
 	return T_STRING_VARNAME;
 }
-#line 6803 "Zend/zend_language_scanner.c"
+#line 6807 "Zend/zend_language_scanner.c"
 /* *********************************** */
 yyc_ST_VAR_OFFSET:
 	YYFILL(3);
@@ -6852,7 +6856,7 @@ yy586:
 	YYDEBUG(586, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 2416 "Zend/zend_language_scanner.l"
+#line 2423 "Zend/zend_language_scanner.l"
 	{
 	if (YYCURSOR > YYLIMIT) {
 		return 0;
@@ -6861,31 +6865,31 @@ yy586:
 	zend_error(E_COMPILE_WARNING,"Unexpected character in input:  '%c' (ASCII=%d) state=%d", yytext[0], yytext[0], YYSTATE);
 	goto restart;
 }
-#line 6865 "Zend/zend_language_scanner.c"
+#line 6869 "Zend/zend_language_scanner.c"
 yy587:
 	YYDEBUG(587, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1893 "Zend/zend_language_scanner.l"
+#line 1896 "Zend/zend_language_scanner.l"
 	{
 	/* Invalid rule to return a more explicit parse error with proper line number */
 	yyless(0);
 	yy_pop_state(TSRMLS_C);
 	return T_ENCAPSED_AND_WHITESPACE;
 }
-#line 6877 "Zend/zend_language_scanner.c"
+#line 6881 "Zend/zend_language_scanner.c"
 yy588:
 	YYDEBUG(588, yych);
 	++YYCURSOR;
 yy589:
 	YYDEBUG(589, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1888 "Zend/zend_language_scanner.l"
+#line 1891 "Zend/zend_language_scanner.l"
 	{
 	/* Only '[' can be valid, but returning other tokens will allow a more explicit parse error */
 	return yytext[0];
 }
-#line 6889 "Zend/zend_language_scanner.c"
+#line 6893 "Zend/zend_language_scanner.c"
 yy590:
 	YYDEBUG(590, yych);
 	yych = *++YYCURSOR;
@@ -6920,7 +6924,7 @@ yy591:
 yy592:
 	YYDEBUG(592, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1556 "Zend/zend_language_scanner.l"
+#line 1559 "Zend/zend_language_scanner.l"
 	{ /* Offset could be treated as a long */
 	if (yyleng < MAX_LENGTH_OF_LONG - 1 || (yyleng == MAX_LENGTH_OF_LONG - 1 && strcmp(yytext, long_min_digits) < 0)) {
 		zendlval->value.lval = strtol(yytext, NULL, 10);
@@ -6932,7 +6936,7 @@ yy592:
 	}
 	return T_NUM_STRING;
 }
-#line 6936 "Zend/zend_language_scanner.c"
+#line 6940 "Zend/zend_language_scanner.c"
 yy593:
 	YYDEBUG(593, yych);
 	++YYCURSOR;
@@ -6947,23 +6951,23 @@ yy594:
 	yych = *YYCURSOR;
 	if (yybm_ST_VAR_OFFSET[0+yych] & 32) goto yy594;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1900 "Zend/zend_language_scanner.l"
+#line 1903 "Zend/zend_language_scanner.l"
 	{
 	zend_copy_value(zendlval, yytext, yyleng);
 	zendlval->type = IS_STRING;
 	return T_STRING;
 }
-#line 6957 "Zend/zend_language_scanner.c"
+#line 6961 "Zend/zend_language_scanner.c"
 yy595:
 	YYDEBUG(595, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1883 "Zend/zend_language_scanner.l"
+#line 1886 "Zend/zend_language_scanner.l"
 	{
 	yy_pop_state(TSRMLS_C);
 	return ']';
 }
-#line 6967 "Zend/zend_language_scanner.c"
+#line 6971 "Zend/zend_language_scanner.c"
 yy596:
 	YYDEBUG(596, yych);
 	++YYCURSOR;
@@ -6987,13 +6991,13 @@ yy596:
 yy597:
 	YYDEBUG(597, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1877 "Zend/zend_language_scanner.l"
+#line 1880 "Zend/zend_language_scanner.l"
 	{
 	zend_copy_value(zendlval, (yytext+1), (yyleng-1));
 	zendlval->type = IS_STRING;
 	return T_VARIABLE;
 }
-#line 6997 "Zend/zend_language_scanner.c"
+#line 7001 "Zend/zend_language_scanner.c"
 yy598:
 	YYDEBUG(598, yych);
 	++YYCURSOR;
@@ -7004,14 +7008,14 @@ yy598:
 yy599:
 	YYDEBUG(599, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1568 "Zend/zend_language_scanner.l"
+#line 1571 "Zend/zend_language_scanner.l"
 	{ /* Offset must be treated as a string */
 	zendlval->value.str.val = (char *)estrndup(yytext, yyleng);
 	zendlval->value.str.len = yyleng;
 	zendlval->type = IS_STRING;
 	return T_NUM_STRING;
 }
-#line 7015 "Zend/zend_language_scanner.c"
+#line 7019 "Zend/zend_language_scanner.c"
 yy600:
 	YYDEBUG(600, yych);
 	yych = *++YYCURSOR;
@@ -7049,7 +7053,7 @@ yyc_INITIAL:
 yy606:
 	YYDEBUG(606, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1795 "Zend/zend_language_scanner.l"
+#line 1798 "Zend/zend_language_scanner.l"
 	{
 	if (YYCURSOR > YYLIMIT) {
 		return 0;
@@ -7109,7 +7113,7 @@ inline_html:
 	HANDLE_NEWLINES(yytext, yyleng);
 	return T_INLINE_HTML;
 }
-#line 7113 "Zend/zend_language_scanner.c"
+#line 7117 "Zend/zend_language_scanner.c"
 yy607:
 	YYDEBUG(607, yych);
 	yyaccept = 0;
@@ -7132,7 +7136,7 @@ yy608:
 	yych = *++YYCURSOR;
 	if (yych == '=') goto yy613;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1760 "Zend/zend_language_scanner.l"
+#line 1763 "Zend/zend_language_scanner.l"
 	{
 	if (CG(asp_tags)) {
 		zendlval->value.str.val = yytext; /* no copying - intentional */
@@ -7144,7 +7148,7 @@ yy608:
 		goto inline_char_handler;
 	}
 }
-#line 7148 "Zend/zend_language_scanner.c"
+#line 7152 "Zend/zend_language_scanner.c"
 yy609:
 	YYDEBUG(609, yych);
 	yyaccept = 1;
@@ -7158,7 +7162,7 @@ yy609:
 yy610:
 	YYDEBUG(610, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1783 "Zend/zend_language_scanner.l"
+#line 1786 "Zend/zend_language_scanner.l"
 	{
 	if (CG(short_tags)) {
 		zendlval->value.str.val = yytext; /* no copying - intentional */
@@ -7170,7 +7174,7 @@ yy610:
 		goto inline_char_handler;
 	}
 }
-#line 7174 "Zend/zend_language_scanner.c"
+#line 7178 "Zend/zend_language_scanner.c"
 yy611:
 	YYDEBUG(611, yych);
 	yych = *++YYCURSOR;
@@ -7185,7 +7189,7 @@ yy613:
 	YYDEBUG(613, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1738 "Zend/zend_language_scanner.l"
+#line 1741 "Zend/zend_language_scanner.l"
 	{
 	if (CG(asp_tags)) {
 		zendlval->value.str.val = yytext; /* no copying - intentional */
@@ -7197,12 +7201,12 @@ yy613:
 		goto inline_char_handler;
 	}
 }
-#line 7201 "Zend/zend_language_scanner.c"
+#line 7205 "Zend/zend_language_scanner.c"
 yy614:
 	YYDEBUG(614, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1751 "Zend/zend_language_scanner.l"
+#line 1754 "Zend/zend_language_scanner.l"
 	{
 	zendlval->value.str.val = yytext; /* no copying - intentional */
 	zendlval->value.str.len = yyleng;
@@ -7210,7 +7214,7 @@ yy614:
 	BEGIN(ST_IN_SCRIPTING);
 	return T_OPEN_TAG_WITH_ECHO;
 }
-#line 7214 "Zend/zend_language_scanner.c"
+#line 7218 "Zend/zend_language_scanner.c"
 yy615:
 	YYDEBUG(615, yych);
 	yych = *++YYCURSOR;
@@ -7259,7 +7263,7 @@ yy621:
 yy622:
 	YYDEBUG(622, yych);
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1773 "Zend/zend_language_scanner.l"
+#line 1776 "Zend/zend_language_scanner.l"
 	{
 	zendlval->value.str.val = yytext; /* no copying - intentional */
 	zendlval->value.str.len = yyleng;
@@ -7268,7 +7272,7 @@ yy622:
 	BEGIN(ST_IN_SCRIPTING);
 	return T_OPEN_TAG;
 }
-#line 7272 "Zend/zend_language_scanner.c"
+#line 7276 "Zend/zend_language_scanner.c"
 yy623:
 	YYDEBUG(623, yych);
 	yych = *++YYCURSOR;
@@ -7455,7 +7459,7 @@ yy648:
 	YYDEBUG(648, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 1720 "Zend/zend_language_scanner.l"
+#line 1723 "Zend/zend_language_scanner.l"
 	{
 	YYCTYPE *bracket = (YYCTYPE*)zend_memrchr(yytext, '<', yyleng - (sizeof("script language=php>") - 1));
 
@@ -7472,35 +7476,38 @@ yy648:
 	BEGIN(ST_IN_SCRIPTING);
 	return T_OPEN_TAG;
 }
-#line 7476 "Zend/zend_language_scanner.c"
+#line 7480 "Zend/zend_language_scanner.c"
 /* *********************************** */
 yyc_ST_END_HEREDOC:
 	YYFILL(1);
 	YYDEBUG(649, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 2164 "Zend/zend_language_scanner.l"
+#line 2166 "Zend/zend_language_scanner.l"
 	{
-	YYCURSOR += CG(heredoc_len) - 1;
-	yyleng = CG(heredoc_len);
+	zend_heredoc_label *heredoc_label = zend_ptr_stack_pop(&SCNG(heredoc_label_stack));
 
-	Z_STRVAL_P(zendlval) = CG(heredoc);
-	Z_STRLEN_P(zendlval) = CG(heredoc_len);
-	CG(heredoc) = NULL;
-	CG(heredoc_len) = 0;
+	YYCURSOR += heredoc_label->length - 1;
+	yyleng = heredoc_label->length;
+
+	heredoc_label_dtor(heredoc_label);
+	efree(heredoc_label);
+
 	BEGIN(ST_IN_SCRIPTING);
 	return T_END_HEREDOC;
 }
-#line 7495 "Zend/zend_language_scanner.c"
+#line 7500 "Zend/zend_language_scanner.c"
 /* *********************************** */
 yyc_ST_NOWDOC:
 	YYFILL(1);
 	YYDEBUG(650, yych);
 	++YYCURSOR;
 	yyleng = YYCURSOR - SCNG(yy_text);
-#line 2360 "Zend/zend_language_scanner.l"
+#line 2365 "Zend/zend_language_scanner.l"
 	{
 	int newline = 0;
+
+	zend_heredoc_label *heredoc_label = zend_ptr_stack_top(&SCNG(heredoc_label_stack));
 
 	if (YYCURSOR > YYLIMIT) {
 		return 0;
@@ -7517,8 +7524,8 @@ yyc_ST_NOWDOC:
 				/* fall through */
 			case '\n':
 				/* Check for ending label on the next line */
-				if (IS_LABEL_START(*YYCURSOR) && CG(heredoc_len) < YYLIMIT - YYCURSOR && !memcmp(YYCURSOR, CG(heredoc), CG(heredoc_len))) {
-					YYCTYPE *end = YYCURSOR + CG(heredoc_len);
+				if (IS_LABEL_START(*YYCURSOR) && heredoc_label->length < YYLIMIT - YYCURSOR && !memcmp(YYCURSOR, heredoc_label->label, heredoc_label->length)) {
+					YYCTYPE *end = YYCURSOR + heredoc_label->length;
 
 					if (*end == ';') {
 						end++;
@@ -7553,8 +7560,8 @@ nowdoc_scan_done:
 	HANDLE_NEWLINES(yytext, yyleng - newline);
 	return T_ENCAPSED_AND_WHITESPACE;
 }
-#line 7557 "Zend/zend_language_scanner.c"
+#line 7564 "Zend/zend_language_scanner.c"
 }
-#line 2425 "Zend/zend_language_scanner.l"
+#line 2432 "Zend/zend_language_scanner.l"
 
 }
