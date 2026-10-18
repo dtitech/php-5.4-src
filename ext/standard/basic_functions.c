@@ -3452,6 +3452,7 @@ static void basic_globals_ctor(php_basic_globals *basic_globals_p TSRMLS_DC) /* 
 	BG(user_tick_functions) = NULL;
 	BG(user_filter_map) = NULL;
 	BG(serialize_lock) = 0;
+	BG(incomplete_classes_only) = 0;
 
 	memset(&BG(serialize), 0, sizeof(BG(serialize)));
 	memset(&BG(unserialize), 0, sizeof(BG(unserialize)));
@@ -3687,6 +3688,7 @@ PHP_RINIT_FUNCTION(basic) /* {{{ */
 	memset(BG(strtok_table), 0, 256);
 
 	BG(serialize_lock) = 0;
+	BG(incomplete_classes_only) = 0;
 	memset(&BG(serialize), 0, sizeof(BG(serialize)));
 	memset(&BG(unserialize), 0, sizeof(BG(unserialize)));
 
@@ -3782,6 +3784,22 @@ PHP_RSHUTDOWN_FUNCTION(basic) /* {{{ */
  	BG(page_uid) = -1;
  	BG(page_gid) = -1;
 	return SUCCESS;
+}
+/* }}} */
+
+/* Called from php_request_startup(), before any request data is processed.
+ * The session upload progress handler (un)serializes the session and
+ * registers the session id with the URL rewriter while the request body is
+ * parsed, before RINIT. A previous request interrupted by a fatal error may
+ * have left these pointing to freed memory (CVE-2026-109619). */
+PHPAPI void php_basic_early_rinit(TSRMLS_D) /* {{{ */
+{
+	BG(serialize_lock) = 0;
+	BG(incomplete_classes_only) = 0;
+	memset(&BG(serialize), 0, sizeof(BG(serialize)));
+	memset(&BG(unserialize), 0, sizeof(BG(unserialize)));
+	/* Everything before tags is zeroed in RINIT, see url_adapt_state_ex_t */
+	memset(&BG(url_adapt_state_ex), 0, XtOffsetOf(url_adapt_state_ex_t, tags));
 }
 /* }}} */
 

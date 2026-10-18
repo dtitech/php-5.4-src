@@ -310,6 +310,10 @@ void shutdown_executor(TSRMLS_D) /* {{{ */
 		}
 	} zend_end_try();
 
+	/* may be used by zend_error before init_executor */
+	EG(error_handling) = EH_NORMAL;
+	EG(exception) = NULL;
+
 	zend_try {
 		clean_non_persistent_constants(TSRMLS_C);
 	} zend_end_try();
@@ -333,6 +337,23 @@ void shutdown_executor(TSRMLS_D) /* {{{ */
 	} zend_end_try();
 
 	zend_shutdown_fpu(TSRMLS_C);
+
+	/* A bailout may have skipped the resets above. zend_error() may use these
+	 * before the next init_executor(), e.g. for INI warnings or upload
+	 * progress during request startup (CVE-2026-109619). */
+	EG(user_error_handler) = NULL;
+	EG(user_exception_handler) = NULL;
+	EG(error_handling) = EH_NORMAL;
+	EG(exception_class) = NULL;
+	EG(exception) = NULL;
+	EG(prev_exception) = NULL;
+	EG(current_execute_data) = NULL;
+	EG(active_symbol_table) = NULL;
+	EG(active_op_array) = NULL;
+	EG(opline_ptr) = NULL;
+	EG(in_execution) = 0;
+	EG(in_autoload) = NULL;
+	EG(autoload_func) = NULL;
 
 	EG(active) = 0;
 }
