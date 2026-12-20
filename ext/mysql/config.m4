@@ -65,6 +65,10 @@ elif test "$PHP_MYSQL" != "no"; then
     MYSQL_DIR=$PHP_MYSQL
     MYSQL_INC_DIR=$PHP_MYSQL/include/mysql
     break
+  elif test -r $PHP_MYSQL/include/mariadb/mysql.h; then
+    MYSQL_DIR=$PHP_MYSQL
+    MYSQL_INC_DIR=$PHP_MYSQL/include/mariadb
+    break
   elif test -r $PHP_MYSQL/include/mysql.h; then
     MYSQL_DIR=$PHP_MYSQL
     MYSQL_INC_DIR=$PHP_MYSQL/include
