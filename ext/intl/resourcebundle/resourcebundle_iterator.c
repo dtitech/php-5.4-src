@@ -108,12 +108,14 @@ static int resourcebundle_iterator_key( zend_object_iterator *iter, char **str_k
 	if (!iterator->current) {
 		resourcebundle_iterator_read( iterator TSRMLS_CC);
 	}
+
 	if (iterator->is_table) {
-		*str_key = estrdup( iterator->currentkey );
-		*str_key_len = strlen( iterator->currentkey ) + 1;
+		const size_t key_len = strlen(iterator->currentkey);
+
+		*str_key = estrndup(iterator->currentkey, key_len);
+		*str_key_len = key_len + 1;
 		return HASH_KEY_IS_STRING;
-	}
-	else {
+	} else {
 		*int_key = iterator->i;
 		return HASH_KEY_IS_LONG;
 	}
