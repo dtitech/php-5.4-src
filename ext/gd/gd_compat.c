@@ -1,15 +1,20 @@
-#include "php_config.h" 
+#ifdef HAVE_CONFIG_H
+#include "config.h"
+#else
+#include "php_config.h"
+#endif
+
 #ifdef HAVE_GD_PNG
 /* needs to be first */
 # include <png.h>
 #endif
 
-#include <TSRM.h>
-#include "php.h"
-
 #ifdef HAVE_GD_JPG
 # include <jpeglib.h>
 #endif
+
+#include "gd_compat.h"
+#include "php.h"
 
 #ifdef HAVE_GD_JPG
 int gdJpegGetVersionInt()
@@ -23,6 +28,15 @@ const char * gdJpegGetVersionString()
 		case 62:
 			return "6b";
 			break;
+
+		case 70:
+			return "7";
+			break;
+
+		case 80:
+			return "8";
+			break;
+
 		default:
 			return "unknown";
 	}
@@ -49,40 +63,5 @@ int overflow2(int a, int b)
 		return 1;
 	}
 	return 0;
-}
-
-/* Not exported by libgd, copied from wbmp.c */
-int
-getmbi (int (*getin) (void *in), void *in)
-{
-  int i, mbi = 0;
-
-  do
-    {
-      i = getin (in);
-      if (i < 0)
-	return (-1);
-      mbi = (mbi << 7) | (i & 0x7f);
-    }
-  while (i & 0x80);
-
-  return (mbi);
-}
-
-/* Not exported by libgd, copied from wbmp.c */
-int
-skipheader (int (*getin) (void *in), void *in)
-{
-  int i;
-
-  do
-    {
-      i = getin (in);
-      if (i < 0)
-	return (-1);
-    }
-  while (i & 0x80);
-
-  return (0);
 }
 
