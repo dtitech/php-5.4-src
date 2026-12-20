@@ -35,6 +35,8 @@ if test "$PHP_PDO_MYSQL" != "no"; then
       if test -d "$PHP_PDO_MYSQL" ; then
         if test -x "$PHP_PDO_MYSQL/bin/mysql_config" ; then
           PDO_MYSQL_CONFIG="$PHP_PDO_MYSQL/bin/mysql_config"
+        elif test -x "$PHP_PDO_MYSQL/bin/mariadb_config" ; then
+          PDO_MYSQL_CONFIG="$PHP_PDO_MYSQL/bin/mariadb_config"
         else
           PDO_MYSQL_DIR="$PHP_PDO_MYSQL"
         fi
