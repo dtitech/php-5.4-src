@@ -86,7 +86,7 @@ object(stdClass)#%d (13) {
   [%u|b%"charsetnr"]=>
   int(63)
   [%u|b%"flags"]=>
-  int(49155)
+  int(53251)
   [%u|b%"type"]=>
   int(3)
   [%u|b%"decimals"]=>
