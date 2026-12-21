@@ -393,12 +393,17 @@ static php_stream *user_wrapper_opener(php_stream_wrapper *wrapper, char *filena
 	MAKE_STD_ZVAL(zfuncname);
 	ZVAL_STRING(zfuncname, USERSTREAM_OPEN, 1);
 
-	call_result = call_user_function_ex(NULL,
-			&us->object,
-			zfuncname,
-			&zretval,
-			4, args,
-			0, NULL	TSRMLS_CC);
+	zend_try {
+		call_result = call_user_function_ex(NULL,
+				&us->object,
+				zfuncname,
+				&zretval,
+				4, args,
+				0, NULL	TSRMLS_CC);
+	} zend_catch {
+		FG(user_stream_current_filename) = NULL;
+		zend_bailout();
+	} zend_end_try();
 
 	if (call_result == SUCCESS && zretval != NULL && zval_is_true(zretval)) {
 		/* the stream is now open! */
@@ -645,6 +650,11 @@ static size_t php_userstreamop_write(php_stream *stream, const char *buf, size_t
 	zval_ptr_dtor(&zbufptr);
 
 	didwrite = 0;
+
+	if (EG(exception)) {
+		return 0;
+	}
+
 	if (call_result == SUCCESS && retval != NULL) {
 		convert_to_long(retval);
 		didwrite = Z_LVAL_P(retval);
@@ -691,6 +701,12 @@ static size_t php_userstreamop_read(php_stream *stream, char *buf, size_t count 
 			&retval,
 			1, args,
 			0, NULL TSRMLS_CC);
+
+	zval_ptr_dtor(&zcount);
+
+	if (EG(exception)) {
+		return 0;
+	}
 
 	if (call_result == SUCCESS && retval != NULL) {
 		convert_to_string(retval);
