@@ -34,7 +34,7 @@ var_dump($z->type);
 var_dump($z->encoding);
 var_dump($z->bytes);
 var_dump($z->lines);
-var_dump(is_object($z->parameters));
+var_dump(is_array($z->parameters));
 
 imap_close($stream_id);
 ?>
