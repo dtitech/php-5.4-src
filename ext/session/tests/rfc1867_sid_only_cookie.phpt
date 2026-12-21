@@ -7,6 +7,7 @@ comment=debug builds show some additional E_NOTICE errors
 upload_max_filesize=1024
 session.save_path=
 session.name=PHPSESSID
+session.use_strict_mode=0
 session.use_cookies=1
 session.use_only_cookies=1
 session.upload_progress.enabled=1
@@ -16,6 +17,7 @@ session.upload_progress.name=PHP_SESSION_UPLOAD_PROGRESS
 session.upload_progress.freq=0
 --SKIPIF--
 <?php include('skipif.inc'); ?>
+<?php die('skip session upload progress is disabled by 0261-Avoid-state-corruption-via-bailout.patch'); ?>
 --COOKIE--
 PHPSESSID=rfc1867-tests
 --GET--
