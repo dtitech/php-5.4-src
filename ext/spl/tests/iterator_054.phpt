@@ -43,7 +43,7 @@ array(3) {
   string(1) "3"
 }
 
-Notice: Array to string conversion in %siterator_054.php on line %d
+Notice: Array to string conversion in %s on line %d
 int(7)
 array(2) {
   [0]=>
