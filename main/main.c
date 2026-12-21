@@ -1556,7 +1556,6 @@ int php_request_startup(TSRMLS_D)
 		PG(in_user_include) = 0;
 
 		zend_activate(TSRMLS_C);
-		php_basic_early_rinit(TSRMLS_C);
 		sapi_activate(TSRMLS_C);
 
 #ifdef ZEND_SIGNALS

@@ -9,7 +9,7 @@
 # endif
 #endif
 
-#include <php_stdint.h>
+#include "php_stdint.h"
 
 #define MD5_HASH_MAX_LEN 120
 

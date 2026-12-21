@@ -2,7 +2,7 @@
    +----------------------------------------------------------------------+
    | PHP Version 5                                                        |
    +----------------------------------------------------------------------+
-   | Copyright (c) 1997-2014 The PHP Group                                |
+   | Copyright (c) 1997-2016 The PHP Group                                |
    +----------------------------------------------------------------------+
    | This source file is subject to version 3.01 of the PHP license,      |
    | that is bundled with this package in the file LICENSE, and is        |
@@ -52,9 +52,6 @@
 
 #define INCOMPLETE_CLASS "__PHP_Incomplete_Class"
 #define MAGIC_MEMBER "__PHP_Incomplete_Class_Name"
-/* Set by php_var_unserialize() while BG(incomplete_classes_only): the raw
- * payload of a C: value, written back unchanged by php_var_serialize() */
-#define MAGIC_MEMBER_SERIALIZED "__PHP_Incomplete_Class_Serialized"
 
 #ifdef __cplusplus
 extern "C" {

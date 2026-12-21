@@ -2,7 +2,7 @@
    +----------------------------------------------------------------------+
    | PHP Version 5                                                        |
    +----------------------------------------------------------------------+
-   | Copyright (c) 1997-2014 The PHP Group                                |
+   | Copyright (c) 1997-2016 The PHP Group                                |
    +----------------------------------------------------------------------+
    | This source file is subject to version 3.01 of the PHP license,      |
    | that is bundled with this package in the file LICENSE, and is        |
@@ -230,13 +230,6 @@ typedef struct _php_basic_globals {
 #endif
 
 	int umask;
-
-	/* var.c: while non-zero, php_var_unserialize() represents every object
-	 * as __PHP_Incomplete_Class without resolving its class, and
-	 * php_var_serialize() writes such objects back unchanged. Used by the
-	 * session upload progress handler, which runs before RINIT. Kept last so
-	 * that the offsets of the fields above do not change. */
-	unsigned incomplete_classes_only;
 } php_basic_globals;
 
 #ifdef ZTS
@@ -268,6 +261,8 @@ PHPAPI extern zend_bool register_user_shutdown_function(char *function_name, siz
 PHPAPI extern zend_bool remove_user_shutdown_function(char *function_name, size_t function_len TSRMLS_DC);
 PHPAPI extern zend_bool append_user_shutdown_function(php_shutdown_function_entry shutdown_function_entry TSRMLS_DC);
 
-PHPAPI void php_basic_early_rinit(TSRMLS_D);
+PHPAPI void php_call_shutdown_functions(TSRMLS_D);
+PHPAPI void php_free_shutdown_functions(TSRMLS_D);
+
 
 #endif /* BASIC_FUNCTIONS_H */
