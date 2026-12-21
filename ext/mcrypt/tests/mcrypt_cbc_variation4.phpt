@@ -27,7 +27,7 @@ set_error_handler('test_error_handler');
 
 // Initialise function arguments not being substituted (if any)
 $cipher = MCRYPT_TRIPLEDES;
-$key = b'string_val';
+$key = b"string_val\0\0\0\0\0\0\0\0\0\0\0\0\0\0";
 $data = b'string_val';
 $iv = b'01234567';
 
@@ -201,5 +201,5 @@ string(32) "5f781523f696d596e4b809d72197a0cc"
 string(32) "5f781523f696d596e4b809d72197a0cc"
 
 --resource--
-string(%d) %s
+string(32) "983d5edc5f77fe42e2372a0339dc22b0"
 ===DONE===
