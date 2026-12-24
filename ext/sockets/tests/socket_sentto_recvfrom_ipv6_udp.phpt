@@ -28,7 +28,7 @@ require 'ipv6_skipif.inc';
     $msg = "Ping!";
     $len = strlen($msg);
     $bytes_sent = socket_sendto($socket, $msg, $len, 0, $address, 1223);
-    if ($bytes_sent == -1) {
+    if (!$bytes_sent) {
         die('An error occurred while sending to the socket');
     } else if ($bytes_sent != $len) {
         die($bytes_sent . ' bytes have been sent instead of the ' . $len . ' bytes expected');
@@ -38,8 +38,16 @@ require 'ipv6_skipif.inc';
     $port = 0;
     socket_recvfrom($socket, $buf, 12, 0); // cause warning
     socket_recvfrom($socket, $buf, 12, 0, $from); // cause warning
-    $bytes_received = socket_recvfrom($socket, $buf, 12, 0, $from, $port);
-    if ($bytes_received == -1) {
+
+    for ($i = 0; $i < 60; $i++) {
+        $bytes_received = socket_recvfrom($socket, $buf, 12, 0, $from, $port);
+        if ($bytes_received) {
+            break;
+        }
+        usleep(50000);
+    }
+
+    if (!$bytes_received) {
         die('An error occurred while receiving from the socket');
     } else if ($bytes_received != $len) {
         die($bytes_received . ' bytes have been received instead of the ' . $len . ' bytes expected');

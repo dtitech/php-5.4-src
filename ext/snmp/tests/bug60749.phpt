@@ -17,7 +17,7 @@ if (ip2long($ip) === FALSE) {
 	exit(1);
 }
 $port = 1161;
-$session = new SNMP(SNMP::VERSION_1, "$hostname:$port", $community, $timeout, $retries);
+$session = new SNMP(SNMP::VERSION_1, "$ip:$port", $community, $timeout, $retries);
 $info = $session->info;
 if (strcmp($info["hostname"], "$ip:$port") !== 0) {
 	echo "'" . $info["hostname"] . "' != '$ip:$port'\n";

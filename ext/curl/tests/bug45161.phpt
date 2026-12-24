@@ -16,6 +16,9 @@ if ($curl_version['version_number'] < 0x071100) {
 --FILE--
 <?php
 
+include 'server.inc';
+$host = curl_cli_server_start();
+
 // Fill memory for test
 $ch = curl_init();
 $fp = fopen('/dev/null', 'w');
@@ -32,14 +35,14 @@ for ($i = 0; $i < 100; $i++) {
 // Start actual test
 $start = memory_get_usage() + 1024;
 for($i = 0; $i < 1024; $i++) {
-	curl_setopt($ch, CURLOPT_URL, 'http://127.0.0.1:9/');
-	curl_setopt($ch, CURLOPT_FILE, $fp);
-	curl_exec($ch);
+    curl_setopt($ch, CURLOPT_URL, "{$host}/get.php");
+    curl_setopt($ch, CURLOPT_FILE, $fp);
+    curl_exec($ch);
 }
 if ($start < memory_get_usage()) {
-	echo 'FAIL';
+    echo 'FAIL';
 } else {
-	echo 'PASS';
+    echo 'PASS';
 }
 echo "\n";
 fclose($fp);

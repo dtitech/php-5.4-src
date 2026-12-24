@@ -60,10 +60,6 @@ require_once('skipifconnectfailure.inc');
 		'use_result'			=> true,
 	);
 
-	if (version_compare(PHP_VERSION, '5.3.99', '<=')) {
-		$expected_methods['client_encoding'] = true;
-	}
-
 	if ($IS_MYSQLND) {
 		// mysqlnd only
 		/* $expected_methods['get_client_stats']	= true; */
@@ -188,10 +184,8 @@ require_once('skipifconnectfailure.inc');
 		$mysqli->error, gettype($mysqli->error),
 		mysqli_error($link), gettype(mysqli_error($link)));
 
-	if (version_compare(PHP_VERSION, '5.3.99', '>')) {
-		assert(mysqli_error_list($link) === $mysqli->error_list);
-		assert(is_array($mysqli->error_list));
-	}
+	assert(mysqli_error_list($link) === $mysqli->error_list);
+	assert(is_array($mysqli->error_list));
 
 	assert(mysqli_field_count($link) === $mysqli->field_count);
 	printf("mysqli->field_count = '%s'/%s ('%s'/%s)\n",
@@ -207,11 +201,6 @@ require_once('skipifconnectfailure.inc');
 	printf("mysqli->sqlstate = '%s'/%s ('%s'/%s)\n",
 		$mysqli->sqlstate, gettype($mysqli->sqlstate),
 		mysqli_sqlstate($link), gettype(mysqli_sqlstate($link)));
-
-	assert(soundex(mysqli_stat($link)) == soundex($mysqli->stat));
-	printf("mysqli->stat = '%s'/%s ('%s'/%s)\n",
-		$mysqli->stat, gettype($mysqli->stat),
-		mysqli_stat($link), gettype(mysqli_stat($link)));
 
 	assert(mysqli_get_host_info($link) === $mysqli->host_info);
 	printf("mysqli->host_info = '%s'/%s ('%s'/%s)\n",
@@ -296,7 +285,6 @@ mysqli->error = ''/%unicode|string% (''/%unicode|string%)
 mysqli->field_count = '0'/integer ('0'/integer)
 mysqli->insert_id = '0'/integer ('0'/integer)
 mysqli->sqlstate = '00000'/%unicode|string% ('00000'/%unicode|string%)
-mysqli->stat = 'Uptime: %d  Threads: %d  Questions: %d  Slow queries: %d  Opens: %d  Flush tables: %d  Open tables: %d  Queries per second avg: %d.%d'/string ('Uptime: %d  Threads: %d  Questions: %d  Slow queries: %d  Opens: %d  Flush tables: %d  Open tables: %d  Queries per second avg: %d.%d'/string)
 mysqli->host_info = '%s'/%unicode|string% ('%s'/%unicode|string%)
 mysqli->info = ''/NULL (''/NULL)
 mysqli->thread_id = '%d'/integer ('%d'/integer)

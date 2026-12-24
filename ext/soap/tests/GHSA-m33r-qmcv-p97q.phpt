@@ -25,7 +25,7 @@ class Handler {
 session_start();
 
 $srv = new SoapServer(null, ['uri' => 'urn:a']);
-$srv->setClass(Handler::class);
+$srv->setClass("Handler");
 $srv->setPersistence(SOAP_PERSISTENCE_SESSION);
 
 $x = <<<XML

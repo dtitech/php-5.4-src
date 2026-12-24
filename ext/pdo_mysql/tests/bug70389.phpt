@@ -25,9 +25,9 @@ var_dump($flags);
 --EXPECTF--
 array(3) {
   [1005]=>
-  int(1)
+  bool(true)
   [1001]=>
-  int(1)
+  bool(true)
   [12]=>
-  int(1)
+  bool(true)
 }

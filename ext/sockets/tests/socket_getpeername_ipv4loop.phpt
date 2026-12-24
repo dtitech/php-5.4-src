@@ -20,8 +20,8 @@ ext/sockets - socket_getpeername_ipv4loop - basic test
                 die('Unable to create AF_INET socket [server]');
         }
 
-	$minport = 31337;
-	$maxport = 31356;
+	$minport = 31000;
+	$maxport = 32000;
 	$bound = false;
 	for($port = $minport; $port <= $maxport; ++$port) {
         	if (socket_bind($server, $localhost, $port)) {

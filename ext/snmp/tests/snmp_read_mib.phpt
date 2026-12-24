@@ -7,7 +7,7 @@ Olivier Doucet Olivier Doucet Boris Lytochkin
 require_once(dirname(__FILE__).'/skipif.inc');
 require_once(dirname(__FILE__).'/snmp_include.inc');
 
-if (!file_exists($mibdir . '/SNMPv2-MIB.txt')) die('MIB file not in the system');
+if (!file_exists($mibdir . '/ietf/SNMPv2-MIB')) die('MIB file not in the system');
 
 ?>
 --FILE--
@@ -19,7 +19,7 @@ var_dump(snmp_read_mib());
 var_dump(snmp_read_mib(dirname(__FILE__).'/cannotfindthisfile'));
 
 echo "Checking working\n";
-var_dump(snmp_read_mib($mibdir . '/SNMPv2-MIB.txt'));
+var_dump(snmp_read_mib($mibdir . '/ietf/SNMPv2-MIB'));
 
 ?>
 --EXPECTF--

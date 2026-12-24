@@ -8,8 +8,8 @@ brettgervasoni
 <?php
 
 class Handler {
-    public function test(...$args) {
-        $GLOBALS['result'] = $args;
+    public function test() {
+        $GLOBALS['result'] = func_get_args();
     }
 }
 
@@ -39,7 +39,7 @@ $envelope = <<<'XML'
 XML;
 
 $s = new SoapServer(null, ['uri' => 'urn:a']);
-$s->setClass(Handler::class);
+$s->setClass("Handler");
 $s->handle($envelope);
 var_dump($result);
 

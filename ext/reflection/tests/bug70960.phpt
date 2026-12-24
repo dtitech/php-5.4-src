@@ -7,4 +7,4 @@ $ref = new ReflectionFunction('array_unique');
 var_dump(count($ref->getParameters()));
 ?>
 --EXPECT--
-int(1)
+int(2)

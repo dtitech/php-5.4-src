@@ -91,15 +91,15 @@ bool(false)
 noSuchName checks
 Single OID
 
-Warning: snmpget(): Error in packet at 'SNMPv2-MIB::sysDescr.110': (noSuchName) There is no such variable name in this MIB. in %s on line %d
+Warning: snmpget(): Error in packet at 'iso.3.6.1.2.1.1.1.110': (noSuchName) There is no such variable name in this MIB. in %s on line %d
 bool(false)
 Single OID in array
 
-Warning: snmpget(): Error in packet at 'SNMPv2-MIB::sysDescr.110': (noSuchName) There is no such variable name in this MIB. in %s on line %d
+Warning: snmpget(): Error in packet at 'iso.3.6.1.2.1.1.1.110': (noSuchName) There is no such variable name in this MIB. in %s on line %d
 bool(false)
 Multiple OID
 
-Warning: snmpget(): Error in packet at 'SNMPv2-MIB::sysUpTime.220': (noSuchName) There is no such variable name in this MIB. in %s on line %d
+Warning: snmpget(): Error in packet at 'iso.3.6.1.2.1.1.3.220': (noSuchName) There is no such variable name in this MIB. in %s on line %d
 array(1) {
   ["%s"]=>
   %unicode|string%(%d) "%s"

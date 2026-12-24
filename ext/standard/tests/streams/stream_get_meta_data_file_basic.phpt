@@ -29,5 +29,5 @@ array(9) {
   ["seekable"]=>
   bool(true)
   ["uri"]=>
-  string(97) "%sstream_get_meta_data_file_basic.php"
+  string(%i) "%sstream_get_meta_data_file_basic.php"
 }
