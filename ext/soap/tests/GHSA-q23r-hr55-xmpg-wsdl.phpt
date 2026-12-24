@@ -7,8 +7,6 @@ soap.wsdl_cache_enabled=0
 --FILE--
 <?php
 
-const WSDL = __DIR__ . '/GHSA-q23r-hr55-xmpg-wsdl.wsdl';
-
 function itemType() { return ['A', 'B', 'C']; }
 function sizeOnly() { return ['A', 'B', 'C']; }
 
@@ -32,7 +30,7 @@ class ReplayClient extends SoapClient
 
     public function __construct($arrayType) {
         $this->arrayType = $arrayType;
-        parent::__construct(WSDL);
+        parent::__construct(__DIR__ . '/GHSA-q23r-hr55-xmpg-wsdl.wsdl');
     }
 
     public function __doRequest($request, $location, $action, $version, $oneWay = 0) {
@@ -58,7 +56,7 @@ XML;
     }
 }
 
-$server = new SoapServer(WSDL);
+$server = new SoapServer(__DIR__ . '/GHSA-q23r-hr55-xmpg-wsdl.wsdl');
 $server->addFunction(['itemType', 'sizeOnly']);
 
 foreach (['itemType', 'sizeOnly'] as $operation) {
