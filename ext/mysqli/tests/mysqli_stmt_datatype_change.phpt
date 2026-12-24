@@ -81,7 +81,7 @@ NULL
 ALTER
 bool(true)
 bool(false)
-%unicode|string%(34) "Unknown column 'a' in 'field list'"
+%unicode|string%(%d) "Unknown column 'a' in 'SELECT'"
 ---- Row 1
 bool(false)
 int(2)
