@@ -33,6 +33,10 @@ if (isset($matches[1]) && $matches[1] > 2000) {
 imagedestroy($im);
 ?>
 ===DONE===
+--CLEAN--
+<?php
+@unlink(__DIR__ . '/bug50194.out.png');
+?>
 --EXPECT--
 The images are similar.
 ===DONE===

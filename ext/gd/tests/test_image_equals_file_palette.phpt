@@ -39,4 +39,5 @@ The images are equal.
 --CLEAN--
 <?php
 unlink(__DIR__ . DIRECTORY_SEPARATOR . 'test_image_equals_file_palette.png');
+unlink(__DIR__ . DIRECTORY_SEPARATOR . 'test_image_equals_file_palette.out.png');
 ?>
