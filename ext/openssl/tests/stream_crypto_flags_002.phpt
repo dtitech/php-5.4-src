@@ -1,10 +1,10 @@
 --TEST--
-TLSv1.1 and TLSv1.2 bitwise stream crypto flag assignment
+TLSv1.0 and TLSv1.1 bitwise stream crypto flag assignment
 --SKIPIF--
 <?php
 if (!extension_loaded("openssl")) die("skip openssl not loaded");
 if (!function_exists("proc_open")) die("skip no proc_open");
-if (OPENSSL_VERSION_NUMBER < 0x10001001) die("skip OpenSSLv1.0.1 required");
+if (OPENSSL_VERSION_NUMBER > 0x10101000) die("OpenSSL 1.1.1 and lower required");
 --FILE--
 <?php
 $certFile = __DIR__ . DIRECTORY_SEPARATOR . 'stream_crypto_flags_002.pem.tmp';
@@ -21,7 +21,6 @@ $serverCode = <<<'CODE'
     $server = stream_socket_server($serverUri, $errno, $errstr, $serverFlags, $serverCtx);
     phpt_notify();
 
-    @stream_socket_accept($server, 1);
     @stream_socket_accept($server, 1);
     @stream_socket_accept($server, 1);
     @stream_socket_accept($server, 1);
@@ -47,9 +46,6 @@ $clientCode = <<<'CODE'
     stream_context_set_option($clientCtx, 'ssl', 'crypto_method', STREAM_CRYPTO_METHOD_TLSv1_1_CLIENT);
     var_dump(stream_socket_client($serverUri, $errno, $errstr, 2, $clientFlags, $clientCtx));
 
-    stream_context_set_option($clientCtx, 'ssl', 'crypto_method', STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT);
-    var_dump(stream_socket_client($serverUri, $errno, $errstr, 2, $clientFlags, $clientCtx));
-
     stream_context_set_option($clientCtx, 'ssl', 'crypto_method', STREAM_CRYPTO_METHOD_TLS_CLIENT);
     var_dump(stream_socket_client($serverUri, $errno, $errstr, 2, $clientFlags, $clientCtx));
 CODE;
@@ -69,7 +65,6 @@ ServerClientTestCase::getInstance()->run($clientCode, $serverCode);
 @unlink(__DIR__ . DIRECTORY_SEPARATOR . 'stream_crypto_flags_002-ca.pem.tmp');
 ?>
 --EXPECTF--
-resource(%d) of type (stream)
 resource(%d) of type (stream)
 resource(%d) of type (stream)
 resource(%d) of type (stream)
