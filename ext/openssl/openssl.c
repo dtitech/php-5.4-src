@@ -4487,7 +4487,7 @@ PHP_FUNCTION(openssl_pkcs7_verify)
 			goto clean_exit;
 		}
 
-		dataout = BIO_new_file(datafilename, "w");
+		dataout = BIO_new_file(datafilename, (flags & PKCS7_BINARY) ? "wb" : "w");
 		if (dataout == NULL) {
 			goto clean_exit;
 		}
@@ -4507,16 +4507,23 @@ PHP_FUNCTION(openssl_pkcs7_verify)
 				goto clean_exit;
 			}
 
-			certout = BIO_new_file(signersfilename, "w");
+			certout = BIO_new_file(signersfilename, (flags & PKCS7_BINARY) ? "wb" : "w");
 			if (certout) {
 				int i;
 				signers = PKCS7_get0_signers(p7, NULL, flags);
+				if (signers != NULL) {
 
-				for(i = 0; i < sk_X509_num(signers); i++) {
-					PEM_write_bio_X509(certout, sk_X509_value(signers, i));
+					for (i = 0; i < sk_X509_num(signers); i++) {
+						if (!PEM_write_bio_X509(certout, sk_X509_value(signers, i))) {
+							RETVAL_LONG(-1);
+							php_error_docref(NULL, E_WARNING, "failed to write signer %d", i);
+						}
+					}
+					sk_X509_free(signers);
+				} else {
+					RETVAL_LONG(-1);
 				}
 				BIO_free(certout);
-				sk_X509_free(signers);
 			} else {
 				php_error_docref(NULL TSRMLS_CC, E_WARNING, "signature OK, but cannot open %s for writing", signersfilename);
 				RETVAL_LONG(-1);
@@ -4567,12 +4574,12 @@ PHP_FUNCTION(openssl_pkcs7_encrypt)
 		return;
 	}
 
-	infile = BIO_new_file(infilename, "r");
+	infile = BIO_new_file(infilename, (flags & PKCS7_BINARY) ? "rb" : "r");
 	if (infile == NULL) {
 		goto clean_exit;
 	}
 
-	outfile = BIO_new_file(outfilename, "w");
+	outfile = BIO_new_file(outfilename, (flags & PKCS7_BINARY) ? "wb" : "w");
 	if (outfile == NULL) {
 		goto clean_exit;
 	}
@@ -4726,13 +4733,13 @@ PHP_FUNCTION(openssl_pkcs7_sign)
 		goto clean_exit;
 	}
 
-	infile = BIO_new_file(infilename, "r");
+	infile = BIO_new_file(infilename, (flags & PKCS7_BINARY) ? "rb" : "r");
 	if (infile == NULL) {
 		php_error_docref(NULL TSRMLS_CC, E_WARNING, "error opening input file %s!", infilename);
 		goto clean_exit;
 	}
 
-	outfile = BIO_new_file(outfilename, "w");
+	outfile = BIO_new_file(outfilename, (flags & PKCS7_BINARY) ? "wb" : "w");
 	if (outfile == NULL) {
 		php_error_docref(NULL TSRMLS_CC, E_WARNING, "error opening output file %s!", outfilename);
 		goto clean_exit;
@@ -4821,11 +4828,11 @@ PHP_FUNCTION(openssl_pkcs7_decrypt)
 		goto clean_exit;
 	}
 
-	in = BIO_new_file(infilename, "r");
+	in = BIO_new_file(infilename, "rb");
 	if (in == NULL) {
 		goto clean_exit;
 	}
-	out = BIO_new_file(outfilename, "w");
+	out = BIO_new_file(outfilename, "wb");
 	if (out == NULL) {
 		goto clean_exit;
 	}
