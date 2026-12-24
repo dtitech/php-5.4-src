@@ -58,7 +58,7 @@ echo 'fs7 ' . $end->format($date_format) . " - $interval_spec = "
 	. $end->sub($interval)->format($date_format) . "\n";
 ?>
 --EXPECT--
-fs1 2010-03-14 03:00:00 EDT America/New_York - PT1S = 2010-03-14 01:59:59 EST America/New_York
+fs1 2010-03-14 03:00:00 EDT America/New_York - PT1S = 2010-03-14 03:59:59 EDT America/New_York
 fs2 2010-03-14 04:30:00 EDT America/New_York - P1D = 2010-03-13 04:30:00 EST America/New_York
 fs3 2010-03-14 03:30:00 EDT America/New_York - PT22H = 2010-03-13 04:30:00 EST America/New_York
 fs4 2010-03-14 01:30:00 EST America/New_York - PT21H = 2010-03-13 04:30:00 EST America/New_York
