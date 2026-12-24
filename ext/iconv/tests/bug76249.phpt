@@ -15,5 +15,6 @@ var_dump(strlen($a));
 ?>
 DONE
 --EXPECTF--
+Warning: stream_get_contents(): iconv stream filter ("ucs-2"=>"utf8//IGNORE"): invalid multibyte sequence in %s on line %d
 int(3)
 DONE

@@ -36,12 +36,12 @@ var_dump(ini_get('iconv.output_encoding'));
 
 --EXPECT--
 Getting INI
-string(0) ""
+string(10) "ISO-8859-1"
 string(10) "ISO-8859-1"
 string(10) "ISO-8859-1"
 string(10) "ISO-8859-1"
 Setting INI
-string(0) ""
+string(10) "ISO-8859-1"
 string(10) "ISO-8859-1"
 string(10) "ISO-8859-1"
 string(10) "ISO-8859-1"
