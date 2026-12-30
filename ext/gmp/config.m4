@@ -1,7 +1,3 @@
-dnl
-dnl $Id$
-dnl
-
 PHP_ARG_WITH(gmp, for GNU MP support,
 [  --with-gmp[=DIR]          Include GNU MP support])
 

@@ -22,8 +22,8 @@ if test "$PHP_PDO_SQLITE" != "no"; then
       pdo_cv_inc_path=$abs_srcdir/ext
     elif test -f $abs_srcdir/ext/pdo/php_pdo_driver.h; then
       pdo_cv_inc_path=$abs_srcdir/ext
-    elif test -f $prefix/include/php/ext/pdo/php_pdo_driver.h; then
-      pdo_cv_inc_path=$prefix/include/php/ext
+    elif test -f $phpincludedir/ext/pdo/php_pdo_driver.h; then
+      pdo_cv_inc_path=$phpincludedir/ext
     else
       AC_MSG_ERROR([Cannot find php_pdo_driver.h.])
     fi
@@ -99,7 +99,7 @@ if test "$PHP_PDO_SQLITE" != "no"; then
       PHP_ADD_INCLUDE($abs_srcdir/ext/sqlite3/libsqlite)
 
       AC_CHECK_FUNCS(usleep nanosleep)
-      AC_CHECK_HEADERS(time.h)
+      AC_CHECK_HEADERS([time.h])
   fi
 
   dnl Solaris fix

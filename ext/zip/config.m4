@@ -132,7 +132,6 @@ if test "$PHP_ZIP" != "no"; then
   PHP_SUBST(ZIP_SHARED_LIBADD)
 fi
 
-
 AC_CHECK_TYPES([int8_t])
 AC_CHECK_TYPES([int16_t])
 AC_CHECK_TYPES([int32_t])

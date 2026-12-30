@@ -9,8 +9,17 @@ AC_CACHE_CHECK([for member fd in BUFF *],ac_cv_php_fd_in_buff,[
   else
     CPPFLAGS="$CPPFLAGS $APACHE_INCLUDE"
   fi
-  AC_TRY_COMPILE([#include <httpd.h>],[conn_rec *c; int fd = c->client->fd;],[
-    ac_cv_php_fd_in_buff=yes],[ac_cv_php_fd_in_buff=no],[ac_cv_php_fd_in_buff=no])
+  AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
+#include <httpd.h>
+  ]],[[
+conn_rec *c; int fd = c->client->fd;
+  ]])],[
+    ac_cv_php_fd_in_buff=yes
+  ],[
+    ac_cv_php_fd_in_buff=no
+  ],[
+    ac_cv_php_fd_in_buff=no
+  ])
   CPPFLAGS=$save
 ])
 if test "$ac_cv_php_fd_in_buff" = "yes"; then
@@ -233,7 +242,7 @@ if test -z "$enable_mod_charset" && test "$with_mod_charset"; then
 fi
 
 PHP_ARG_ENABLE(mod-charset, whether to enable Apache charset compatibility option,
-[  --enable-mod-charset      APACHE (hooks): Enable transfer tables for mod_charset (Rus Apache)], no, no)
+[  --enable-mod-charset    APACHE (hooks): Enable transfer tables for mod_charset (Rus Apache)], no, no)
 
 if test "$PHP_MOD_CHARSET" = "yes"; then
   AC_DEFINE(USE_TRANSFER_TABLES, 1, [ ])
