@@ -151,7 +151,7 @@ static char * php_zip_make_relative_path(char *path, int path_len) /* {{{ */
 
 #ifdef PHP_ZIP_USE_OO
 
-#if PHP_VERSION_ID < 50600
+#if PHP_VERSION_ID < 50400
 # define CWD_STATE_ALLOC(l) malloc(l)
 # define CWD_STATE_FREE(s)  free(s)
 #else

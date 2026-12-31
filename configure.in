@@ -1465,7 +1465,7 @@ PHP_SUBST(install_binary_targets)
 
 PHP_INSTALL_HEADERS([Zend/ TSRM/ include/ main/ main/streams/])
 
-PHP_ADD_SOURCES([TSRM], [TSRM.c tsrm_strtok_r.c tsrm_virtual_cwd.c], [])
+PHP_ADD_SOURCES([TSRM], [TSRM.c tsrm_strtok_r.c], [])
 
 PHP_ADD_SOURCES([main], m4_normalize([
     alloca.c
@@ -1568,6 +1568,7 @@ PHP_ADD_SOURCES([Zend], m4_normalize([
     zend_strtod.c
     zend_ts_hash.c
     zend_variables.c
+    zend_virtual_cwd.c
     zend_vm_opcodes.c
   ]),
   [])
