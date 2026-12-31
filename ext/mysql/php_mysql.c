@@ -48,9 +48,6 @@
 #ifdef PHP_WIN32
 # include <winsock2.h>
 # define signal(a, b) NULL
-#elif defined(NETWARE)
-# include <sys/socket.h>
-# define signal(a, b) NULL
 #else
 # if HAVE_SIGNAL_H
 #  include <signal.h>
@@ -243,12 +240,10 @@ static const zend_function_entry mysql_functions[] = {
 	PHP_FE(mysql_pconnect,								arginfo_mysql_pconnect)
 	PHP_FE(mysql_close,									arginfo__optional_mysql_link)
 	PHP_FE(mysql_select_db,								arginfo_mysql_select_db)
-#ifndef NETWARE		/* The below two functions not supported on NetWare */
 #if MYSQL_VERSION_ID < 40000
 	PHP_DEP_FE(mysql_create_db,							arginfo_mysql_select_db)
 	PHP_DEP_FE(mysql_drop_db,							arginfo_mysql_select_db)
 #endif
-#endif	/* NETWARE */
 	PHP_FE(mysql_query,									arginfo_mysql_query)
 	PHP_FE(mysql_unbuffered_query,						arginfo_mysql_query)
 	PHP_DEP_FE(mysql_db_query,							arginfo_mysql_db_query)
@@ -304,12 +299,10 @@ static const zend_function_entry mysql_functions[] = {
 	PHP_FALIAS(mysql_fieldtype,		mysql_field_type,	arginfo_mysql_field_seek)
 	PHP_FALIAS(mysql_fieldflags,	mysql_field_flags,	arginfo_mysql_field_seek)
 	PHP_FALIAS(mysql_selectdb,		mysql_select_db,	arginfo_mysql_select_db)
-#ifndef NETWARE		/* The below two functions not supported on NetWare */
 #if MYSQL_VERSION_ID < 40000
 	PHP_DEP_FALIAS(mysql_createdb,	mysql_create_db,	arginfo_mysql_select_db)
 	PHP_DEP_FALIAS(mysql_dropdb,	mysql_drop_db,		arginfo_mysql_select_db)
 #endif
-#endif	/* NETWARE */
 	PHP_FALIAS(mysql_freeresult,	mysql_free_result,	arginfo__result_mysql_arg)
 	PHP_FALIAS(mysql_numfields,		mysql_num_fields,	arginfo__result_mysql_arg)
 	PHP_FALIAS(mysql_numrows,		mysql_num_rows,		arginfo__result_mysql_arg)
@@ -688,7 +681,7 @@ PHP_MINFO_FUNCTION(mysql)
 	snprintf(buf, sizeof(buf), "%ld", MySG(num_links));
 	php_info_print_table_row(2, "Active Links", buf);
 	php_info_print_table_row(2, "Client API version", mysql_get_client_info());
-#if !defined (PHP_WIN32) && !defined (NETWARE) && !defined(MYSQL_USE_MYSQLND)
+#if !defined (PHP_WIN32) && !defined(MYSQL_USE_MYSQLND)
 	php_info_print_table_row(2, "MYSQL_MODULE_TYPE", PHP_MYSQL_TYPE);
 	php_info_print_table_row(2, "MYSQL_SOCKET", MYSQL_UNIX_ADDR);
 	php_info_print_table_row(2, "MYSQL_INCLUDE", PHP_MYSQL_INCLUDE);
@@ -744,7 +737,7 @@ static void php_mysql_do_connect(INTERNAL_FUNCTION_PARAMETERS, int persistent)
 	socket = MySG(default_socket);
 
 	if (MySG(default_port) < 0) {
-#if !defined(PHP_WIN32) && !defined(NETWARE)
+#ifndef PHP_WIN32
 		struct servent *serv_ptr;
 		char *env;
 
@@ -1374,7 +1367,6 @@ PHP_FUNCTION(mysql_set_charset)
 /* }}} */
 #endif
 
-#ifndef NETWARE		/* The below two functions not supported on NetWare */
 #if MYSQL_VERSION_ID < 40000
 /* {{{ proto bool mysql_create_db(string database_name [, int link_identifier])
    Create a MySQL database */
@@ -1436,7 +1428,6 @@ PHP_FUNCTION(mysql_drop_db)
 }
 /* }}} */
 #endif
-#endif	/* NETWARE */
 
 /* {{{ php_mysql_do_query_general
  */

@@ -22,19 +22,14 @@
 #include "php.h"				/*php specific */
 #include <stdio.h>
 #include <stdlib.h>
-#ifndef NETWARE
 #include <winsock2.h>
 #include "time.h"
-#else	/* NETWARE */
-#include <netware/sendmail_nw.h>
-#endif	/* NETWARE */
+# include <Ws2tcpip.h>
 #include <string.h>
 #include <math.h>
-#ifndef NETWARE
 #include <malloc.h>
 #include <memory.h>
 #include <winbase.h>
-#endif	/* NETWARE */
 #include "sendmail.h"
 #include "php_ini.h"
 #include "inet.h"
@@ -73,23 +68,17 @@ char Buffer[MAIL_BUFFER_SIZE];
 
 /* socket related data */
 SOCKET sc;
-#ifndef NETWARE
 WSADATA Data;
 struct hostent *adr;
 int WinsockStarted;
 /* values set by the constructor */
 char *AppName;
-#endif	/* NETWARE */
 SOCKADDR_IN sock_in;
 char MailHost[HOST_NAME_LEN];
 char LocalHost[HOST_NAME_LEN];
 #endif
 char seps[] = " ,\t\n";
-#ifndef NETWARE
 char *php_mailer = "PHP 5 WIN32";
-#else
-char *php_mailer = "PHP 5 NetWare";
-#endif	/* NETWARE */
 
 /* Error messages */
 static char *ErrorMessages[] =
@@ -218,9 +207,7 @@ PHPAPI int TSendMail(char *host, int *error, char **error_message,
 	char *headers_lc = NULL; /* headers_lc is only created if we've a header at all */
 	char *pos1 = NULL, *pos2 = NULL;
 
-#ifndef NETWARE
 	WinsockStarted = FALSE;
-#endif
 
 	if (host == NULL) {
 		*error = BAD_MAIL_HOST;

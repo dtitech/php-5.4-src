@@ -86,11 +86,6 @@ Note that the MySQL client library is not bundled anymore!])
   else
     MYSQL_LIBNAME=mysqlclient
   fi
-  case $host_alias in
-    *netware*[)]
-      MYSQL_LIBNAME=mysql
-      ;;
-  esac
 
   dnl for compat with PHP 4 build system
   if test -z "$PHP_LIBDIR"; then
